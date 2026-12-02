@@ -1,13 +1,26 @@
 ---
-title: "DeepSeek Reasonix 사례: Prefix Caching으로 에이전트 토큰 비용 줄이기"
+title: 'DeepSeek Reasonix 사례: Prefix Caching으로 에이전트 토큰 비용 줄이기'
 category: tokenomics
-date: "2026-05-25"
-tags: [llm, agent, cost-optimization, caching, deepseek, reasonix, tokenomics]
+date: '2026-05-25'
+tags:
+  - llm
+  - agent
+  - cost-optimization
+  - caching
+  - deepseek
+  - reasonix
+  - tokenomics
 confidence: 2
-connections: [tokenomics/claude-code-token-levers-applied-log, tokenomics/claude-code-token-levers-catalog, tokenomics/project-level-cost-analysis-pattern]
+connections:
+  - tokenomics/claude-code-token-levers-applied-log
+  - tokenomics/claude-code-token-levers-catalog
+  - tokenomics/project-level-cost-analysis-pattern
+  - ios-ai/ios-ai-journal-031-harness-cost-is-uncacheable-prefix-skill-list-jit
 status: complete
-last_verified: "2026-06-03"
-description: "DeepSeek 전용 코딩 에이전트 Reasonix가 Prefix Caching(접두사 캐싱)을 어떻게 극대화하는지 분석하고, 반복적인 ReAct 에이전트의 토큰 비용을 줄이는 설계 원칙을 학습합니다."
+last_verified: '2026-06-03'
+description: >-
+  DeepSeek 전용 코딩 에이전트 Reasonix가 Prefix Caching(접두사 캐싱)을 어떻게 극대화하는지 분석하고, 반복적인
+  ReAct 에이전트의 토큰 비용을 줄이는 설계 원칙을 학습합니다.
 type: entry
 generated_by: gemini
 quiz:
@@ -18,24 +31,44 @@ quiz:
       - LLM의 추론(Reason) 성능에 한계가 있어 올바른 결정을 내리기까지 여러 번의 시도가 필요하기 때문이다.
       - 대화 기록이 길어질수록 LLM이 중요한 정보를 잊어버리는 문제가 발생하기 때문이다.
     answer: 1
-    explanation: 본문은 ReAct 에이전트의 비효율이 매 단계마다 시스템 프롬프트, 도구 정의, 대화 기록 등 거대한 컨텍스트(Prefix)를 반복적으로 API에 전송하는 것에서 발생한다고 명확히 설명합니다. 이는 전체 토큰의 80-90%가 중복 전송되는 결과를 낳습니다. 다른 선택지들도 LLM 에이전트가 겪을 수 있는 문제들이지만, 본문이 비용 문제의 핵심 원인으로 지목한 것은 '고정된 Prefix의 반복 전송'입니다.
-  - question: Reasonix의 'Prefix Caching'이 기존의 단순 프롬프트 캐싱 방식보다 동적인 에이전트 상호작용에 더 효과적인 이유는 무엇입니까?
+    explanation: >-
+      본문은 ReAct 에이전트의 비효율이 매 단계마다 시스템 프롬프트, 도구 정의, 대화 기록 등 거대한 컨텍스트(Prefix)를
+      반복적으로 API에 전송하는 것에서 발생한다고 명확히 설명합니다. 이는 전체 토큰의 80-90%가 중복 전송되는 결과를 낳습니다.
+      다른 선택지들도 LLM 에이전트가 겪을 수 있는 문제들이지만, 본문이 비용 문제의 핵심 원인으로 지목한 것은 '고정된 Prefix의
+      반복 전송'입니다.
+  - question: >-
+      Reasonix의 'Prefix Caching'이 기존의 단순 프롬프트 캐싱 방식보다 동적인 에이전트 상호작용에 더 효과적인 이유는
+      무엇입니까?
     choices:
       - 입력 프롬프트의 의미적 유사도를 비교하여 비슷한 질문에 캐시된 답변을 제공하기 때문이다.
       - 클라이언트 측에서 프롬프트를 미리 압축하여 네트워크 전송량을 줄여주기 때문이다.
-      - LLM의 내부 KV 캐시를 활용해 프롬프트의 고정된 부분에 대한 계산 결과를 재사용하므로, 뒷부분이 달라져도 캐시를 쓸 수 있기 때문이다.
+      - >-
+        LLM의 내부 KV 캐시를 활용해 프롬프트의 고정된 부분에 대한 계산 결과를 재사용하므로, 뒷부분이 달라져도 캐시를 쓸 수 있기
+        때문이다.
       - 전체 프롬프트가 과거의 요청과 정확히 일치할 때만 캐시를 사용하여 답변의 정확성을 100% 보장하기 때문이다.
     answer: 2
-    explanation: 본문은 Reasonix가 LLM 트랜스포머 아키텍처의 KV 캐시를 직접 활용한다고 설명합니다. 불변하는 Prefix의 KV 계산 결과를 서버에 캐싱해두면, 이후 요청에서는 새로운 부분(Suffix)에 대한 계산만 수행하면 됩니다. 이 덕분에 프롬프트 전체가 일치하지 않아도 캐시 히트가 가능하여 동적인 에이전트 추론에 매우 효과적입니다. 1번은 Semantic Cache, 4번은 일반적인 프롬프트 캐싱에 대한 설명으로, 본문에서 Reasonix와 비교하며 한계를 지적한 방식들입니다.
-  - question: 본문의 내용에 비추어 볼 때, 다음 중 Reasonix의 Prefix Caching 전략을 적용했을 때 비용 절감 효과가 가장 클 것으로 예상되는 시나리오는 무엇입니까?
+    explanation: >-
+      본문은 Reasonix가 LLM 트랜스포머 아키텍처의 KV 캐시를 직접 활용한다고 설명합니다. 불변하는 Prefix의 KV 계산
+      결과를 서버에 캐싱해두면, 이후 요청에서는 새로운 부분(Suffix)에 대한 계산만 수행하면 됩니다. 이 덕분에 프롬프트 전체가
+      일치하지 않아도 캐시 히트가 가능하여 동적인 에이전트 추론에 매우 효과적입니다. 1번은 Semantic Cache, 4번은 일반적인
+      프롬프트 캐싱에 대한 설명으로, 본문에서 Reasonix와 비교하며 한계를 지적한 방식들입니다.
+  - question: >-
+      본문의 내용에 비추어 볼 때, 다음 중 Reasonix의 Prefix Caching 전략을 적용했을 때 비용 절감 효과가 가장 클
+      것으로 예상되는 시나리오는 무엇입니까?
     choices:
-      - 사용자가 입력한 문장의 감정을 '긍정', '부정', '중립'으로만 판단하는 일회성 작업.
-      - 20개의 전문적인 데이터 분석 도구를 정의하고, 사용자의 복잡한 데이터 분석 요청을 해결하기 위해 5~6단계의 추론과 도구 사용을 반복하는 에이전트.
-      - "매 대화마다 에이전트의 역할(예: 시인, 코딩 교사)과 사용 가능한 도구가 완전히 재설정되는 동적인 환경."
+      - '사용자가 입력한 문장의 감정을 ''긍정'', ''부정'', ''중립''으로만 판단하는 일회성 작업.'
+      - >-
+        20개의 전문적인 데이터 분석 도구를 정의하고, 사용자의 복잡한 데이터 분석 요청을 해결하기 위해 5~6단계의 추론과 도구 사용을
+        반복하는 에이전트.
+      - '매 대화마다 에이전트의 역할(예: 시인, 코딩 교사)과 사용 가능한 도구가 완전히 재설정되는 동적인 환경.'
       - 자주 묻는 질문(FAQ)에 대해 거의 동일한 답변을 제공하는 고객 서비스 챗봇.
     answer: 1
-    explanation: 본문은 Prefix Caching이 '긴 시스템 프롬프트와 다수의 도구 정의'를 가지고 '여러 번의 도구 호출이 필요한 작업'에서 진가를 발휘한다고 강조합니다. 2번 시나리오는 Prefix의 크기가 매우 크고(20개의 도구 정의), 추론의 '턴'이 길어(5~6단계) 중복 전송을 막는 효과가 누적되므로 비용 절감 효과가 가장 큽니다. 1번은 일회성 작업이라 캐싱의 이점이 없고, 3번은 Prefix가 계속 변경되어 캐싱 오버헤드가 발생할 수 있으며, 4번은 Reasonix보다 Semantic Cache가 더 적합한 사례입니다.
-
+    explanation: >-
+      본문은 Prefix Caching이 '긴 시스템 프롬프트와 다수의 도구 정의'를 가지고 '여러 번의 도구 호출이 필요한 작업'에서
+      진가를 발휘한다고 강조합니다. 2번 시나리오는 Prefix의 크기가 매우 크고(20개의 도구 정의), 추론의 '턴'이
+      길어(5~6단계) 중복 전송을 막는 효과가 누적되므로 비용 절감 효과가 가장 큽니다. 1번은 일회성 작업이라 캐싱의 이점이 없고,
+      3번은 Prefix가 계속 변경되어 캐싱 오버헤드가 발생할 수 있으며, 4번은 Reasonix보다 Semantic Cache가 더
+      적합한 사례입니다.
 ---
 
 LLM 에이전트를 프로덕션 환경에 배포하려는 시도가 늘어나면서, 아이디어의 실현 가능성만큼이나 '비용'이라는 현실적인 장벽이 중요해졌습니다. 특히 여러 도구를 사용하고 복잡한 추론을 수행하는 ReAct(Reason-Act) 기반 에이전트는 매 단계마다 시스템 프롬프트, 도구 정의, 대화 기록 등 거대한 컨텍스트를 반복적으로 API에 전송합니다. 이는 전체 토큰의 80-90%가 동일한 내용으로 중복 전송되는 비효율을 낳으며, 그대로 비용과 지연 시간(latency) 증가로 이어집니다. 이 문제를 해결하지 못하면 정교한 에이전트는 '데모' 수준을 넘어서기 어렵습니다.

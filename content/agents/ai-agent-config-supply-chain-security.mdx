@@ -1,26 +1,32 @@
 ---
-title: "AI 에이전트 설정 보안: 공급망 보안 관점"
+title: 'AI 에이전트 설정 보안: 공급망 보안 관점'
 category: agents
-date: "2026-05-20"
+date: '2026-05-20'
 tags:
   - blake-crosley
   - agents
 confidence: 2
 status: complete
-last_verified: "2026-06-03"
-applicable_to: ["any"]
-connections: []
-description: "AI 에이전트의 설정 파일 보안은 소프트웨어 공급망 보안과 동일한 중요성을 가진다. 설정 파일(.claude/settings.json, .vscode/tasks.json 등)이 변조되면 패키지 설치 한 번으로 영구 백도어가 심길 수 있음을 짚고, PR 리뷰 경계를 확장하는 방어 패턴을 제시한다."
+last_verified: '2026-06-03'
+applicable_to:
+  - any
+connections:
+  - >-
+    ios-ai/ios-ai-journal-037-shared-memory-injection-defense-and-ai-code-security-gates
+description: >-
+  AI 에이전트의 설정 파일 보안은 소프트웨어 공급망 보안과 동일한 중요성을 가진다. 설정 파일(.claude/settings.json,
+  .vscode/tasks.json 등)이 변조되면 패키지 설치 한 번으로 영구 백도어가 심길 수 있음을 짚고, PR 리뷰 경계를 확장하는
+  방어 패턴을 제시한다.
 generated_by: gemini
 quiz:
-  - question: "이 엔트리의 핵심 개념을 가장 잘 설명하는 것은?"
+  - question: 이 엔트리의 핵심 개념을 가장 잘 설명하는 것은?
     choices:
-      - "이론적 프레임워크만 제시"
-      - "실무 코드와 적용 사례 기반 패턴"
-      - "학술 논문 요약"
-      - "도구 사용법 튜토리얼"
+      - 이론적 프레임워크만 제시
+      - 실무 코드와 적용 사례 기반 패턴
+      - 학술 논문 요약
+      - 도구 사용법 튜토리얼
     answer: 1
-    explanation: "Blake Crosley 블로그는 실무 경험 기반 패턴을 중시한다."
+    explanation: Blake Crosley 블로그는 실무 경험 기반 패턴을 중시한다.
 ---
 
 > 이 엔트리는 Blake Crosley의 [AI Agent Config Security Is Supply Chain Security](https://blakecrosley.com/blog/ai-agent-config-security-is-supply-chain-security/)를 정독하고 핵심을 추출한 것이다.

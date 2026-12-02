@@ -56,13 +56,17 @@
 - 플러그인의 autowire 가 이 저장소에 회사용 `verify` 스킬 복사본·스크립트 심링크·사용 로그·위키 색인(`.claude/.wiki-index.json`)을 만들고, `.git/info/exclude` 에 자기 항목을 넣어 두었습니다.
 - 세션 종료 채점 훅이 ai-study 세션을 회사 앱 레포의 로컬 로그에 기록하고 있었습니다(git 미추적, 외부 전송 없음). 2026-12-02 에 해당 줄을 지웠습니다.
 
-▶︎ 프로젝트 벽 — 3겹 (2026-12-02 유저 결정 "아예 ai-study 만 할 수 있게, 나머지랑은 벽")
+▶︎ 쓰기 벽 (2026-12-02 결정 → 같은 날 정정: "회사쪽에 쓰기를 하지말라했지 … 읽기는 벽안세워도돼")
+
+읽기는 자유입니다(회사 레포·하네스를 참고해 일반화한 위키 글을 쓰는 게 정상 흐름). 막는 것은 ai-study 밖으로의 **쓰기**뿐입니다.
 
 | 겹 | 어디서 막나 | 무엇을 막나 | 한계 |
 |---|---|---|---|
-| ① `project-wall.sh` 훅 (커밋됨) | 모든 도구 호출 직전 | 명령·경로 인자에 적힌 벽 밖 홈 경로, `cd ..`, 다른 `/tmp/<프로젝트>-*` worktree | 스크립트 내부에서 여는 파일은 못 봄 |
-| ② `permissions.deny` (local) | Read/Edit 도구 | 다른 저장소·전역 설정·다른 프로젝트 대화기록 | Bash 간접 읽기는 못 막음 (문서 명시) |
-| ③ sandbox `denyRead` (local) | OS(macOS Seatbelt), Bash 와 그 하위 프로세스 전부 | ② 와 같은 경로를 커널 수준에서 차단. 네트워크는 허용 도메인만 | `git push` 는 샌드박스 밖 실행(`excludedCommands`) |
+| ① `project-wall.sh` 훅 (커밋됨) | Edit/Write 계열 + 쓰기 동사가 있는 Bash | 벽 밖 홈 경로로의 쓰기(리다이렉트·rm·mv·cp 목적지·sed -i·git 쓰기·패키지 설치 등), 다른 `/tmp/<프로젝트>-*` worktree. Read/Glob/Grep·읽기 셸은 통과. `2>&1`·`/dev/null` 은 쓰기로 안 봄 | 스크립트 내부에서 쓰는 파일은 못 봄 |
+| ② `permissions.deny` (local) | Edit 도구 | 다른 저장소·전역 설정·다른 프로젝트 대화기록 쓰기 | Bash 간접 쓰기는 ③ 이 막음 |
+| ③ sandbox `allowWrite` (local) | OS(macOS Seatbelt), Bash 와 하위 프로세스 | 쓰기는 프로젝트·`/tmp`·`~/.npm`·`~/Downloads` 만. 읽기 차단은 `~/.ssh` 하나 | `git push`·빌드는 샌드박스 밖 실행(`excludedCommands`) |
+
+회귀 시험 21케이스(허용 13·차단 8)는 커밋 메시지에 기록. git 이력 조회 시 주의: 전역 RTK 훅이 `git log` 출력을 50건 안팎으로 요약하므로, 개수·전체 이력이 필요하면 `rtk proxy git log ...` 로 원문을 본다 (2026-12-02 회사 레포 조사에서 "커밋 50개뿐인 얕은 클론"으로 오인한 사례).
 
 - 전역 `~/.claude/CLAUDE.md` 는 `claudeMdExcludes` 로 제외하고, 개인 규칙만 `CLAUDE.local.md`(커밋 금지)로 옮겼습니다.
 - 사용자 범위 스킬 4개(`ios-test`·`orca-cli`·`orca-computer-use`·`orchestration`)는 `skillOverrides: off`.

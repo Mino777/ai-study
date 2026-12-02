@@ -44,6 +44,9 @@ for f in sys.argv[1:]:
                     issues.append(f'{n}: 함정4 따옴표 없는 특수문자 라벨 [{lab}]')
             if re.search(r'\[\("[^"]*\(', s):
                 issues.append(f'{n}: 함정5 cylinder 괄호')
+            for el in re.findall(r'\|([^|]*)\|', s):
+                if re.search(r'[()]', el):
+                    issues.append(f'{n}: mermaid 화살표 라벨 괄호 (validate-content 가 빌드 실패시킴)')
             if '→' in s:
                 issues.append(f'{n}: mermaid 유니코드 화살표')
             continue

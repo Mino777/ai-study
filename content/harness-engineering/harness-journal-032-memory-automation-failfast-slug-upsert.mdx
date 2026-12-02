@@ -1,7 +1,7 @@
 ---
-title: "하네스 저널 032 — 자동화 파이프라인의 silent fail 죽이기: 형식 강제·fail-fast·upsert 정규화"
+title: '하네스 저널 032 — 자동화 파이프라인의 silent fail 죽이기: 형식 강제·fail-fast·upsert 정규화'
 category: harness-engineering
-date: "2026-06-03"
+date: '2026-06-03'
 tags:
   - automation
   - fail-fast
@@ -13,39 +13,53 @@ tags:
 confidence: 3
 type: entry
 status: complete
-generated_by: "claude"
-last_verified: "2026-06-03"
-applicable_to: ["any"]
-description: "자동 PR 파이프라인의 진짜 적은 크래시가 아니라 exit 0 + 빈 응답 + 무변화의 silent fail. 형식 강제·fail-fast·upsert 정규화로 입구에서 차단."
+generated_by: claude
+last_verified: '2026-06-03'
+applicable_to:
+  - any
+description: >-
+  자동 PR 파이프라인의 진짜 적은 크래시가 아니라 exit 0 + 빈 응답 + 무변화의 silent fail. 형식
+  강제·fail-fast·upsert 정규화로 입구에서 차단.
 connections:
   - harness-engineering/harness-journal-031-mcp-memory-auto-pr-pipeline
   - evaluation/ai-generated-content-quality-gate
   - harness-engineering/mcp-tools-action-level-auth
+  - >-
+    ios-ai/ios-ai-journal-037-shared-memory-injection-defense-and-ai-code-security-gates
 quiz:
-  - question: "자동 PR 파이프라인에서 가장 탐지하기 어려운 실패 모드는?"
+  - question: 자동 PR 파이프라인에서 가장 탐지하기 어려운 실패 모드는?
     choices:
-      - "스택 트레이스를 남기며 죽는 크래시"
-      - "exit 0으로 끝나지만 아무 변화도 만들지 않는 silent fail"
-      - "타임아웃으로 워크플로우가 강제 종료되는 경우"
-      - "린트 에러로 빌드가 빨간불 나는 경우"
+      - 스택 트레이스를 남기며 죽는 크래시
+      - exit 0으로 끝나지만 아무 변화도 만들지 않는 silent fail
+      - 타임아웃으로 워크플로우가 강제 종료되는 경우
+      - 린트 에러로 빌드가 빨간불 나는 경우
     answer: 1
-    explanation: "크래시·타임아웃·린트는 모두 표면화된다(빨간불). silent fail은 exit 0 + 빈 응답 + 무변화라서 성공으로 오인되고 며칠 뒤에야 '왜 아무것도 안 쌓였지'로 발견된다. 입구에서 fail-fast로 차단해야 한다."
-  - question: "git commit 단계에서 user.email이 미설정일 때 올바른 하네스 설계는?"
+    explanation: >-
+      크래시·타임아웃·린트는 모두 표면화된다(빨간불). silent fail은 exit 0 + 빈 응답 + 무변화라서 성공으로 오인되고
+      며칠 뒤에야 '왜 아무것도 안 쌓였지'로 발견된다. 입구에서 fail-fast로 차단해야 한다.
+  - question: git commit 단계에서 user.email이 미설정일 때 올바른 하네스 설계는?
     choices:
-      - "빈 문자열로 커밋을 진행한다"
-      - "기본값(noreply 이메일)으로 조용히 fallback한다"
-      - "commit 직전에 검증하고, 미설정이면 해결 커맨드를 담아 즉시 throw한다"
-      - "다음 실행에서 자동으로 고쳐지길 기대하고 넘어간다"
+      - 빈 문자열로 커밋을 진행한다
+      - 기본값(noreply 이메일)으로 조용히 fallback한다
+      - 'commit 직전에 검증하고, 미설정이면 해결 커맨드를 담아 즉시 throw한다'
+      - 다음 실행에서 자동으로 고쳐지길 기대하고 넘어간다
     answer: 2
-    explanation: "default fallback은 silent fail의 온상이다. 미설정 같은 환경 전제 조건은 사용하기 직전에 검증하고, 무엇을 어떻게 고치면 되는지(해결 커맨드 포함)를 에러 메시지에 담아 fail-fast로 끊는 것이 회복 비용이 가장 싸다."
-  - question: "slug 규약을 underscore에서 kebab-case로 바꿨더니 upsert가 legacy 항목을 갱신하지 못하고 매번 새 항목을 만들었다. 근본 원인은?"
+    explanation: >-
+      default fallback은 silent fail의 온상이다. 미설정 같은 환경 전제 조건은 사용하기 직전에 검증하고, 무엇을
+      어떻게 고치면 되는지(해결 커맨드 포함)를 에러 메시지에 담아 fail-fast로 끊는 것이 회복 비용이 가장 싸다.
+  - question: >-
+      slug 규약을 underscore에서 kebab-case로 바꿨더니 upsert가 legacy 항목을 갱신하지 못하고 매번 새
+      항목을 만들었다. 근본 원인은?
     choices:
-      - "kebab-case가 underscore보다 느려서"
-      - "upsert 키가 정규화되지 않아 같은 대상의 두 표기가 서로 다른 키로 취급됨"
-      - "데이터베이스 인덱스가 깨져서"
-      - "정규식이 너무 엄격해서"
+      - kebab-case가 underscore보다 느려서
+      - upsert 키가 정규화되지 않아 같은 대상의 두 표기가 서로 다른 키로 취급됨
+      - 데이터베이스 인덱스가 깨져서
+      - 정규식이 너무 엄격해서
     answer: 1
-    explanation: "upsert는 키 동일성으로 insert/update를 가른다. 키를 정규화하지 않으면 my_topic과 my-topic이 별개 키가 되어 update 대신 insert가 일어나고 중복이 박제된다. 규약 변경 시 키 비교 직전에 정규화(canonicalize)를 넣어야 한다."
+    explanation: >-
+      upsert는 키 동일성으로 insert/update를 가른다. 키를 정규화하지 않으면 my_topic과 my-topic이 별개 키가
+      되어 update 대신 insert가 일어나고 중복이 박제된다. 규약 변경 시 키 비교 직전에 정규화(canonicalize)를
+      넣어야 한다.
 ---
 
 자동 PR 파이프라인을 운영하다 보면 직관과 어긋나는 사실 하나를 배운다. **가장 위험한 실패는 크게 터지는 실패가 아니다.** 크래시는 스택 트레이스를 남기고 워크플로우를 빨간불로 만든다. 타임아웃은 알림을 쏜다. 린트 에러는 PR을 막는다. 이것들은 모두 *시끄럽다*. 시끄러운 실패는 발견되고, 발견된 것은 고쳐진다.
