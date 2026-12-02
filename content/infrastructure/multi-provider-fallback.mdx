@@ -9,14 +9,17 @@ tags:
   - resilience
   - multi-provider
 confidence: 4
-last_verified: "2026-05-03"
-applicable_to: ["moneyflow","any"]
+last_verified: '2026-05-03'
+applicable_to:
+  - moneyflow
+  - any
 connections:
   - agents/multi-agent-pipeline
   - agents/tool-use
   - infrastructure/streaming-architecture
   - infrastructure/vercel-hobby-cron-silent-failure
   - prompt-engineering/structured-output
+  - android-ai/gemini-nano-4-mlkit-prompt-api-hybrid-inference
 status: complete
 description: 여러 LLM 프로바이더를 자동 전환하는 회복 탄력적 아키텍처. Circuit breaker + 지수 백오프.
 type: entry
@@ -32,11 +35,11 @@ quiz:
   - question: 지수 백오프와 프로바이더 fallback을 구분하는 이유는?
     choices:
       - 비용 vs 성능
-      - 일시적 오류는 재시도, 완전한 장애는 전환
+      - '일시적 오류는 재시도, 완전한 장애는 전환'
       - 구분 필요 없음
       - 백오프만으로 충분
     answer: 1
-    explanation: 429/503 등 일시적 오류는 재시도, 완전 장애는 다른 프로바이더로 즉시 전환
+    explanation: '429/503 등 일시적 오류는 재시도, 완전 장애는 다른 프로바이더로 즉시 전환'
   - question: Fallback chain을 비용 순으로 정렬하는 이유는?
     choices:
       - 고급 기능 우선

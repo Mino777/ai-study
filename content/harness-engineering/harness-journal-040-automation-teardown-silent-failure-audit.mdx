@@ -1,8 +1,8 @@
 ---
-title: "하네스 저널 040 — 자동화 철거 회고: 3개월 반 동안 301번 연속 실패한 봇과, 지워도 살아나는 워크플로"
+title: '하네스 저널 040 — 자동화 철거 회고: 3개월 반 동안 301번 연속 실패한 봇과, 지워도 살아나는 워크플로'
 category: harness-engineering
 series: harness-journal
-date: "2026-10-14"
+date: '2026-10-14'
 tags:
   - github-actions
   - automation
@@ -14,43 +14,64 @@ tags:
 confidence: 4
 type: entry
 status: complete
-generated_by: "claude"
-last_verified: "2026-10-14"
-applicable_to: ["any"]
-description: "GitHub Actions 13개를 철거하며 실행 이력을 실측하니 스카우트 봇 3개는 6월 이후 성공 0건이었다. 파일을 지운 뒤에도 옛 브랜치를 타고 auto-merge가 부활했고, 훅은 3개월간 멈춘 옛 클론을 검사하고 있었다."
+generated_by: claude
+last_verified: '2026-10-14'
+applicable_to:
+  - any
+description: >-
+  GitHub Actions 13개를 철거하며 실행 이력을 실측하니 스카우트 봇 3개는 6월 이후 성공 0건이었다. 파일을 지운 뒤에도 옛
+  브랜치를 타고 auto-merge가 부활했고, 훅은 3개월간 멈춘 옛 클론을 검사하고 있었다.
 connections:
   - harness-engineering/harness-journal-001-ci-merge-gate
   - harness-engineering/harness-journal-014-hub-auto-merge-inbound-tips
-  - harness-engineering/harness-journal-039-tmux-worker-pool-to-solo-native-agent-teams
+  - >-
+    harness-engineering/harness-journal-039-tmux-worker-pool-to-solo-native-agent-teams
   - harness-engineering/fixture-silent-failure-trap
   - harness-engineering/harness-script-deadcode-audit-three-way-taxonomy
   - harness-engineering/plugin-cutover-four-traps-path-reference-integrity
   - harness-engineering/gfm-single-tilde-strikethrough-trap
+  - evaluation/harness-eval-gap-minimum-eval-set
 quiz:
-  - question: "main 브랜치에서 .github/workflows/ 를 전부 지웠는데도 다음 날 auto-merge 워크플로가 실행됐다. 원인은?"
+  - question: main 브랜치에서 .github/workflows/ 를 전부 지웠는데도 다음 날 auto-merge 워크플로가 실행됐다. 원인은?
     choices:
-      - "GitHub가 삭제된 워크플로를 30일간 캐시하기 때문"
-      - "push 이벤트는 push된 커밋에 들어 있는 워크플로 파일을 실행한다. 삭제 이전에 분기한 브랜치에는 파일이 그대로 남아 있어서, 그 브랜치에 push하면 워크플로가 되살아난다"
-      - "schedule 트리거가 모든 브랜치에서 돌기 때문"
-      - "Vercel이 워크플로를 대신 실행했기 때문"
+      - GitHub가 삭제된 워크플로를 30일간 캐시하기 때문
+      - >-
+        push 이벤트는 push된 커밋에 들어 있는 워크플로 파일을 실행한다. 삭제 이전에 분기한 브랜치에는 파일이 그대로 남아
+        있어서, 그 브랜치에 push하면 워크플로가 되살아난다
+      - schedule 트리거가 모든 브랜치에서 돌기 때문
+      - Vercel이 워크플로를 대신 실행했기 때문
     answer: 1
-    explanation: "schedule은 기본 브랜치의 파일만 보지만, push·pull_request는 이벤트가 일어난 커밋의 워크플로 파일을 쓴다. 그래서 '파일 삭제'는 기본 브랜치만 끄는 부분 조치다. 확실한 차단 스위치는 저장소 설정에서 Actions 자체를 끄는 것이다."
-  - question: "'Daily Topic Suggestions' 워크플로는 161번 실행해 실패 0건이었다. 그런데도 이 봇을 '죽은 자동화'로 분류한 이유는?"
+    explanation: >-
+      schedule은 기본 브랜치의 파일만 보지만, push·pull_request는 이벤트가 일어난 커밋의 워크플로 파일을 쓴다.
+      그래서 '파일 삭제'는 기본 브랜치만 끄는 부분 조치다. 확실한 차단 스위치는 저장소 설정에서 Actions 자체를 끄는 것이다.
+  - question: >-
+      'Daily Topic Suggestions' 워크플로는 161번 실행해 실패 0건이었다. 그런데도 이 봇을 '죽은 자동화'로 분류한
+      이유는?
     choices:
-      - "실행 시간이 너무 길었기 때문"
-      - "초록불은 '프로세스가 exit 0으로 끝났다'는 뜻일 뿐이다. 이 봇의 산출물(주제 추천 이슈)을 소비하는 사람이 없었고, 8월 이후 위키 엔트리 증가는 0이었다"
-      - "Node.js 20 경고가 떴기 때문"
-      - "주간 워크플로가 아니라 일간 워크플로였기 때문"
+      - 실행 시간이 너무 길었기 때문
+      - >-
+        초록불은 '프로세스가 exit 0으로 끝났다'는 뜻일 뿐이다. 이 봇의 산출물(주제 추천 이슈)을 소비하는 사람이 없었고, 8월
+        이후 위키 엔트리 증가는 0이었다
+      - Node.js 20 경고가 떴기 때문
+      - 주간 워크플로가 아니라 일간 워크플로였기 때문
     answer: 1
-    explanation: "성공률은 실행 지표이지 효용 지표가 아니다. 출력이 다음 단계로 소비되는지(이슈가 픽되는지, 엔트리가 늘었는지)를 함께 봐야 살아 있는 자동화인지 판정할 수 있다."
-  - question: "훅 명령에 /Users/me/Develop/ai-study/.claude/hooks/x.sh 같은 절대 경로를 넣었을 때 생기는 가장 위험한 실패 모드는?"
+    explanation: >-
+      성공률은 실행 지표이지 효용 지표가 아니다. 출력이 다음 단계로 소비되는지(이슈가 픽되는지, 엔트리가 늘었는지)를 함께 봐야 살아
+      있는 자동화인지 판정할 수 있다.
+  - question: >-
+      훅 명령에 /Users/me/Develop/ai-study/.claude/hooks/x.sh 같은 절대 경로를 넣었을 때 생기는 가장
+      위험한 실패 모드는?
     choices:
-      - "훅이 매번 에러를 내서 세션이 멈춘다"
-      - "저장소를 다른 위치로 옮겨도 옛 경로에 파일이 남아 있으면 훅이 에러 없이 옛 클론을 검사한다. 성공은 조용하다는 훅 원칙 때문에 아무 신호도 없다"
-      - "macOS에서만 동작하지 않는다"
-      - "훅 timeout이 늘어난다"
+      - 훅이 매번 에러를 내서 세션이 멈춘다
+      - >-
+        저장소를 다른 위치로 옮겨도 옛 경로에 파일이 남아 있으면 훅이 에러 없이 옛 클론을 검사한다. 성공은 조용하다는 훅 원칙 때문에
+        아무 신호도 없다
+      - macOS에서만 동작하지 않는다
+      - 훅 timeout이 늘어난다
     answer: 1
-    explanation: "경로가 아예 없으면 에러가 나서 바로 드러난다. 더 나쁜 경우는 경로가 '살아 있지만 틀린' 경우다. 훅은 정상 종료하고, 검사 대상만 3개월 전 스냅샷이 된다. $CLAUDE_PROJECT_DIR 를 쓰면 클론 위치와 무관해진다."
+    explanation: >-
+      경로가 아예 없으면 에러가 나서 바로 드러난다. 더 나쁜 경우는 경로가 '살아 있지만 틀린' 경우다. 훅은 정상 종료하고, 검사
+      대상만 3개월 전 스냅샷이 된다. $CLAUDE_PROJECT_DIR 를 쓰면 클론 위치와 무관해진다.
 ---
 
 ## 들어가며

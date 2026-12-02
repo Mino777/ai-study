@@ -1,7 +1,7 @@
 ---
-title: "Apple Foundation Models: 온디바이스 LLM 프레임워크 해설"
+title: 'Apple Foundation Models: 온디바이스 LLM 프레임워크 해설'
 category: ios-ai
-date: "2026-06-04"
+date: '2026-06-04'
 status: complete
 tags:
   - foundation-models
@@ -9,39 +9,51 @@ tags:
   - apple-intelligence
   - ios-ai
 confidence: 2
-last_verified: "2026-06-04"
-applicable_to: ["any"]
+last_verified: '2026-06-04'
+applicable_to:
+  - any
 connections:
   - ios-ai/apple-intelligence-api
   - ios-ai/foundation-models-custom-adapters-ios
   - ios-ai/coreml-on-device-inference-patterns
-description: "Apple Foundation Models 프레임워크의 온디바이스 LLM 구동 방식 — LanguageModelSession, @Generable 유도 생성, Tool 프로토콜 3대 패턴으로 API 비용·네트워크·프라이버시 부담 없이 생성형 AI를 앱에 통합한다."
+  - android-ai/gemini-nano-4-mlkit-prompt-api-hybrid-inference
+  - ios-ai/foundation-models-ios27-language-model-protocol
+description: >-
+  Apple Foundation Models 프레임워크의 온디바이스 LLM 구동 방식 — LanguageModelSession,
+  @Generable 유도 생성, Tool 프로토콜 3대 패턴으로 API 비용·네트워크·프라이버시 부담 없이 생성형 AI를 앱에 통합한다.
 generated_by: gemini
 quiz:
-  - question: "Foundation Models에서 모델 출력 자체를 제약해 파싱 없이 Swift 타입 인스턴스를 직접 받게 하는 기능은?"
+  - question: Foundation Models에서 모델 출력 자체를 제약해 파싱 없이 Swift 타입 인스턴스를 직접 받게 하는 기능은?
     choices:
-      - "JSON Schema 후처리"
-      - "@Generable 매크로 기반 유도 생성(Guided Generation)"
-      - "Codable 자동 디코딩"
-      - "정규식 추출"
+      - JSON Schema 후처리
+      - '@Generable 매크로 기반 유도 생성(Guided Generation)'
+      - Codable 자동 디코딩
+      - 정규식 추출
     answer: 1
-    explanation: "@Generable 매크로를 붙인 타입을 respond(to:generating:)로 요청하면 디코딩 과정 자체가 제약되어 잘못된 값이 생성될 수 없다."
-  - question: "SystemLanguageModel.default.availability 프로퍼티에 대한 설명으로 옳은 것은?"
+    explanation: >-
+      @Generable 매크로를 붙인 타입을 respond(to:generating:)로 요청하면 디코딩 과정 자체가 제약되어 잘못된
+      값이 생성될 수 없다.
+  - question: SystemLanguageModel.default.availability 프로퍼티에 대한 설명으로 옳은 것은?
     choices:
-      - "true/false를 반환하는 Bool 프로퍼티다"
-      - ".available / .unavailable(reason) 두 케이스를 가진 enum이다"
-      - "모델 다운로드를 트리거하는 메서드다"
-      - "토큰 잔량을 반환한다"
+      - true/false를 반환하는 Bool 프로퍼티다
+      - .available / .unavailable(reason) 두 케이스를 가진 enum이다
+      - 모델 다운로드를 트리거하는 메서드다
+      - 토큰 잔량을 반환한다
     answer: 1
-    explanation: "availability는 enum으로, .unavailable일 때 appleIntelligenceNotEnabled·deviceNotEligible·modelNotReady 등 reason을 제공한다."
-  - question: "온디바이스 모델이 가진 지식의 한계를 넘어 앱의 네이티브 코드를 호출하게 해주는 메커니즘은?"
+    explanation: >-
+      availability는 enum으로, .unavailable일 때
+      appleIntelligenceNotEnabled·deviceNotEligible·modelNotReady 등 reason을
+      제공한다.
+  - question: 온디바이스 모델이 가진 지식의 한계를 넘어 앱의 네이티브 코드를 호출하게 해주는 메커니즘은?
     choices:
-      - "LanguageModelSession 멀티턴 컨텍스트"
-      - "@Guide 범위 제약"
-      - "Tool 프로토콜"
-      - "프롬프트 캐싱"
+      - LanguageModelSession 멀티턴 컨텍스트
+      - '@Guide 범위 제약'
+      - Tool 프로토콜
+      - 프롬프트 캐싱
     answer: 2
-    explanation: "Tool 프로토콜을 채택한 타입을 세션에 등록하면 모델이 description을 보고 스스로 호출 여부를 결정하고, call(arguments:) 결과로 생성을 이어간다."
+    explanation: >-
+      Tool 프로토콜을 채택한 타입을 세션에 등록하면 모델이 description을 보고 스스로 호출 여부를 결정하고,
+      call(arguments:) 결과로 생성을 이어간다.
 ---
 
 > 이 엔트리는 Blake Crosley의 [Apple Foundation Models: The On-Device LLM Framework, Explained](https://blakecrosley.com/blog/apple-foundation-models-framework)을 정독하고 핵심을 추출한 것이다. API 표기는 WWDC25 "Meet the Foundation Models framework" 세션과 [Apple 공식 문서](https://developer.apple.com/documentation/foundationmodels)로 교차 검증했다.

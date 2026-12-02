@@ -1,0 +1,265 @@
+---
+title: "MCP 2026-07-28 스펙 — 세션을 없앤 stateless 코어와 서버 마이그레이션 점검표"
+category: agents
+date: "2026-12-02"
+tags: [mcp, model-context-protocol, stateless, protocol-migration, tool-server, caching, opentelemetry]
+confidence: 3
+type: entry
+status: complete
+generated_by: "claude"
+last_verified: "2026-12-02"
+applicable_to: ["any"]
+description: "MCP 2026-07-28 개정이 세션·핸드셰이크를 없애고 요청마다 _meta로 버전·capability를 싣게 바꾼 내용과, 툴 서버를 옮길 때 점검할 항목을 정리한다"
+connections:
+  - agents/tool-use
+  - agents/google-cloud-a2a-mcp-multi-agent-communication-control-patte
+  - harness-engineering/mcp-tools-action-level-auth
+  - agents/ai-agent-observability-patterns
+  - agents/long-running-ai-agents-survival-state-persistence-fault-reco
+quiz:
+  - question: "MCP 2026-07-28에서 서버가 여러 호출에 걸친 상태를 유지해야 할 때 공식 문서가 권하는 방법은?"
+    choices:
+      - "Mcp-Session-Id 헤더를 계속 발급한다"
+      - "서버가 발급한 명시적 handle을 일반 툴 인자로 주고받는다"
+      - "sticky session을 로드밸런서에 설정한다"
+      - "initialize 응답에 상태를 저장한다"
+    answer: 1
+    explanation: "프로토콜 수준 세션과 Mcp-Session-Id가 제거됐다. 상태가 필요하면 서버가 만든 handle을 툴 인자로 넘기게 한다(SEP-2567)."
+  - question: "ttlMs와 cacheScope가 필수로 붙는 결과가 아닌 것은?"
+    choices:
+      - "tools/list"
+      - "server/discover"
+      - "resources/read"
+      - "tools/call"
+    answer: 3
+    explanation: "CacheableResult는 server/discover, tools/list, prompts/list, resources/list, resources/read, resources/templates/list에 적용된다. tools/call은 목록에 없다."
+  - question: "새 deprecation 정책에서 Deprecated 기능의 최소 유지 기간은?"
+    choices:
+      - "3개월"
+      - "6개월"
+      - "12개월"
+      - "24개월"
+    answer: 2
+    explanation: "SEP-2596으로 최소 12개월 창이 정해졌다. 보안 위험이 있으면 단축할 수 있지만 최소 90일은 남겨야 한다."
+---
+
+## 들어가며
+
+MCP 2026-07-28 개정은 프로토콜 코어를 상태 없는 요청/응답 구조로 바꿨다.
+이전 2025-11-25 스펙은 `initialize` 핸드셰이크와 `Mcp-Session-Id` 헤더로 클라이언트를 특정 서버 인스턴스에 묶었다.
+이 구조는 라운드로빈 로드밸런서, 서버리스, 롤링 배포와 잘 맞지 않았다.
+툴 서버를 운영하는 쪽에서 보면 이번 개정은 "확장이 쉬워지는 대신 기존 코드 중 깨지는 부분이 많은" 변경이다.
+이 글은 공식 changelog와 공식 블로그, Google 개발자 블로그를 직접 읽고 확인한 내용만 정리한다.
+
+## 무엇이 바뀌었나 — 전/후 한눈에
+
+| 영역 | 2025-11-25 | 2026-07-28 |
+| --- | --- | --- |
+| 연결 수립 | `initialize` / `notifications/initialized` 핸드셰이크 | 핸드셰이크 제거. 요청마다 `_meta`에 버전·capability |
+| 세션 | `Mcp-Session-Id` 헤더 | 제거. 필요하면 서버가 발급한 handle을 툴 인자로 |
+| 능력 조회 | `initialize` 응답 | `server/discover` (서버 MUST 구현, 클라이언트 MAY 호출) |
+| 서버발 요청 | `elicitation/create` 등을 서버가 직접 보냄 | MRTR: `resultType: "input_required"` 반환 후 클라이언트가 재시도 |
+| 변경 알림 | HTTP GET 엔드포인트, `resources/subscribe` | `subscriptions/listen` 단일 POST 응답 스트림 |
+| 로그 레벨 | `logging/setLevel` | 요청별 `_meta`의 `io.modelcontextprotocol/logLevel` |
+| 스트림 재개 | `Last-Event-ID`, SSE event ID | 제거. 끊기면 새 요청 ID로 재발행 |
+| Tasks | 코어의 실험 기능 | 공식 확장 `io.modelcontextprotocol/tasks` |
+| 목록 캐시 | `listChanged` 알림 위주 | `ttlMs`·`cacheScope` 필수 필드 추가 |
+| HTTP 헤더 | 본문 파싱 필요 | `Mcp-Method`, `Mcp-Name` 필수 |
+
+## 1. 세션 제거와 요청별 `_meta`
+
+가장 큰 변경은 세션이 사라진 것이다.
+changelog는 `Mcp-Session-Id` 헤더를 Streamable HTTP에서 제거하고, `tools/list` 같은 목록 엔드포인트가 더 이상 연결마다 달라지지 않는다고 적는다(SEP-2567).
+
+핸드셰이크도 없다(SEP-2575). 대신 모든 요청이 `_meta`에 다음 키를 싣는다.
+
+- `io.modelcontextprotocol/protocolVersion` — 프로토콜 버전
+- `io.modelcontextprotocol/clientCapabilities` — 클라이언트 capability
+- `io.modelcontextprotocol/clientInfo` — 클라이언트 식별(SHOULD)
+
+서버는 결과의 `_meta`에 `io.modelcontextprotocol/serverInfo`를 넣는 것이 권장(SHOULD)된다.
+버전이 맞지 않으면 `UnsupportedProtocolVersionError`를 돌려준다.
+
+공식 extensions 문서의 예시를 옮기면 다음과 같다.
+
+```json
+{
+  "jsonrpc": "2.0",
+  "id": 1,
+  "method": "tools/call",
+  "params": {
+    "name": "get_weather",
+    "arguments": { "location": "New York" },
+    "_meta": {
+      "io.modelcontextprotocol/protocolVersion": "2026-07-28",
+      "io.modelcontextprotocol/clientCapabilities": {
+        "extensions": {
+          "io.modelcontextprotocol/ui": { "mimeTypes": ["text/html;profile=mcp-app"] }
+        }
+      },
+      "io.modelcontextprotocol/clientInfo": { "name": "ExampleClient", "version": "1.0.0" }
+    }
+  }
+}
+```
+
+공식 블로그는 이 덕분에 어떤 요청이든 공유 저장소 없이 평범한 라운드로빈 로드밸런서 뒤의 아무 인스턴스로 가도 된다고 설명한다.
+Google 블로그는 이전 구조의 문제를 구체적으로 든다. 다른 pod로 간 요청이 `400 Session Not Found`를 받는 문제, sticky routing 설정, pod 재시작 시 세션 유실, Redis 같은 공유 세션 저장소 비용이다.
+
+상태가 정말 필요한 서버는 어떻게 하나.
+changelog와 공식 블로그 모두 "서버가 발급한 명시적 handle을 일반 툴 인자로 주고받으라"고 한다. 모델이 handle을 보고 다음 호출에 넘길 수 있다는 점이 근거다.
+
+## 2. `server/discover`와 HTTP 헤더
+
+`server/discover`는 서버가 반드시 구현해야 하는 RPC다.
+지원 버전, capability, 서버 정체를 알려준다. 클라이언트는 첫 요청 전에 호출해 버전을 고를 수도 있고, STDIO에서 하위 호환 확인용으로 쓸 수도 있다.
+
+```json
+{
+  "jsonrpc": "2.0",
+  "id": 1,
+  "result": {
+    "resultType": "complete",
+    "supportedVersions": ["2026-07-28"],
+    "capabilities": {
+      "tools": {},
+      "extensions": { "io.modelcontextprotocol/ui": {} }
+    },
+    "_meta": {
+      "io.modelcontextprotocol/serverInfo": { "name": "ExampleServer", "version": "1.0.0" }
+    },
+    "ttlMs": 3600000,
+    "cacheScope": "public"
+  }
+}
+```
+
+Streamable HTTP POST에는 `Mcp-Method`, `Mcp-Name` 헤더가 필수가 됐다(SEP-2243).
+게이트웨이, rate limiter, WAF가 JSON 본문을 열지 않고 헤더로 라우팅할 수 있게 하려는 목적이다.
+Google 블로그는 헤더와 본문이 다르면 `-32020`으로 거절된다고 적는다. changelog의 오류 코드 재배치(`HeaderMismatch` `-32001` 에서 `-32020`)와 일치한다.
+
+## 3. MRTR — 서버발 요청을 재시도로 바꾸기
+
+이전에는 서버가 처리 도중 `elicitation/create`, `sampling/createMessage`, `roots/list`를 클라이언트에 직접 보냈다. 이러려면 스트림을 열어둬야 했다.
+이제는 Multi Round-Trip Requests(SEP-2322)를 쓴다.
+
+1. 서버가 `resultType: "input_required"`인 `InputRequiredResult`를 돌려준다.
+2. 이 결과에는 `inputRequests`(필요한 요청 맵)와 `requestState`(서버만 해석하는 불투명 문자열) 중 하나 이상이 들어간다.
+3. 클라이언트는 원래 요청을 **새 JSON-RPC id로** 재시도하면서 `inputResponses`와 `requestState`를 그대로 실어 보낸다.
+
+MRTR은 `tools/call`, `prompts/get`, `resources/read`에서만 허용된다.
+모든 결과에 `resultType` 필드가 필수로 붙었고, 필드가 없는 구버전 응답은 `"complete"`로 취급해야 한다.
+
+보안상 중요한 점이 있다. 스펙은 `requestState`를 공격자가 조작할 수 있는 입력으로 보라고 한다.
+권한이나 비즈니스 로직에 영향을 주면 HMAC이나 AEAD로 무결성을 지켜야 한다(MUST).
+재사용 방지를 위해 인증 주체, 짧은 만료, 원 요청 식별자를 넣고 검증하라고 권장한다(SHOULD). 이것만으로 1회성은 보장되지 않으므로, 1회 사용이 필요하면 서버 쪽에서 따로 강제해야 한다.
+
+참고로 Google 블로그는 이 값을 `"inputRequired"`로 표기했지만, 공식 스펙 문서는 `"input_required"`다. 구현은 스펙 표기를 따라야 한다.
+
+## 4. 캐시 힌트 — `ttlMs`, `cacheScope`
+
+새 `CacheableResult` 인터페이스로 `ttlMs`와 `cacheScope`가 필수가 됐다(SEP-2549).
+적용 대상은 `server/discover`, `tools/list`, `prompts/list`, `resources/list`, `resources/read`, `resources/templates/list`다.
+
+- `ttlMs` — 밀리초 단위 신선도 힌트. 클라이언트가 캐시하고 폴링을 줄일 수 있다.
+- `cacheScope` — `"public"` 또는 `"private"`. 공유 중간자(프록시 등)가 캐시해도 되는지 정한다.
+
+두 필드는 기존 `listChanged` 알림을 대체하지 않고 보완한다.
+또 서버는 `tools/list` 결과를 결정적 순서로 돌려주는 것이 권장(SHOULD)된다. 클라이언트 캐시와 LLM 프롬프트 캐시 적중률을 위해서다.
+
+툴 서버 입장에서 주의할 점은 `cacheScope`다. 사용자별로 툴 목록이 다르다면 `"public"`을 주면 안 된다. 다른 사용자의 목록이 공유 캐시로 섞일 수 있다.
+
+## 5. Tasks는 확장으로, 알림은 `subscriptions/listen`으로
+
+실험 기능이던 Tasks는 코어에서 빠져 공식 확장 `io.modelcontextprotocol/tasks`가 됐다(SEP-2663).
+블로킹 `tasks/result` 대신 `tasks/get` 폴링을 쓰고, 클라이언트가 서버로 입력을 넣는 `tasks/update`가 생겼다. `tasks/list`는 사라졌다.
+서버는 요청별 opt-in 없이도 task handle을 돌려줄 수 있다.
+extensions 문서 기준으로 Tasks의 단계는 "Beta, to Core"다. 즉 나중에 코어로 다시 올라갈 예정이다.
+
+변경 알림은 `subscriptions/listen` 하나로 모였다. 클라이언트는 `toolsListChanged`, `promptsListChanged`, `resourcesListChanged`, `resourceSubscriptions` 중 원하는 종류만 opt-in 한다.
+`notifications/progress`처럼 특정 요청에 딸린 알림은 여전히 그 요청의 응답 스트림으로 흐른다.
+
+## 6. extensions 프레임워크와 MCP Apps
+
+`ClientCapabilities`와 `ServerCapabilities`에 `extensions` 필드가 공식으로 들어갔다.
+확장 ID는 `{vendor-prefix}/{extension-name}` 형식이다. 공식 확장은 `io.modelcontextprotocol` 접두사를 쓰고, 서드파티는 소유한 도메인을 뒤집은 접두사(`com.example/...`)를 권장한다.
+
+확장은 Experimental, Beta, Stable 세 단계를 거친다. 확장은 항상 기본 비활성이고 개발자가 명시적으로 켜야 한다.
+한쪽만 지원하면 코어 동작으로 내려가거나, 필수 확장이면 오류로 거절해야 한다.
+예를 들어 UI 확장을 쓰는 툴도 미지원 클라이언트에게는 의미 있는 텍스트 결과를 돌려줘야 한다.
+
+MCP Apps(`io.modelcontextprotocol/ui`)는 서버가 차트, 폼, 영상 플레이어 같은 인터랙티브 UI를 대화 안에 띄우게 하는 확장이다. extensions 문서 기준 단계는 Stable이다.
+
+## 7. OpenTelemetry trace context
+
+changelog는 `_meta` 키로 OpenTelemetry trace context를 전파하는 규약을 문서화했다고 적는다(SEP-414). 키는 `traceparent`, `tracestate`, `baggage`다.
+세션이 사라지면 "한 사용자의 연속된 호출"을 묶을 근거가 줄어든다. 요청마다 trace context를 실어 보내는 것이 관측성을 유지하는 현실적인 방법이 된다.
+또 Logging 기능이 deprecated 되면서 공식 대안으로 stdio의 `stderr` 출력이나 OpenTelemetry가 제시됐다.
+
+## 8. 12개월 deprecation 정책과 이번 개정의 폐기 목록
+
+SEP-2596으로 기능 수명주기 정책이 생겼다. 상태는 Active, Deprecated, Removed 세 가지다.
+
+- Deprecated 기능은 최소 12개월 유지된다. 가장 이른 제거 시점은 그 창이 지난 뒤 처음 Current로 나오는 개정이다.
+- 창은 SEP 승인일이 아니라 해당 개정이 Current로 나온 날부터 센다.
+- 공개된 보안 권고나 실제 악용이 있으면 단축할 수 있지만 최소 90일은 남겨야 한다.
+- Tier 1 SDK는 다음 릴리스에서 언어별 deprecated 표시를 해야 하고, 런타임 경고를 내는 것이 권장된다.
+
+이번 개정에서 Deprecated가 된 것은 다음과 같다.
+
+| 기능 | 권장 대안 |
+| --- | --- |
+| Roots | 툴 인자, 리소스 URI, 서버 설정으로 경로 전달 |
+| Sampling | LLM 제공사 API에 직접 연동 |
+| Logging | `stderr`(stdio) 또는 OpenTelemetry |
+| HTTP+SSE 전송 | Streamable HTTP |
+| `includeContext`의 `"thisServer"`, `"allServers"` | 필드 생략 또는 `"none"` |
+| OAuth Dynamic Client Registration | Client ID Metadata Documents |
+
+`ping`, `logging/setLevel`, `notifications/roots/list_changed`는 Deprecated가 아니라 아예 제거됐다.
+
+## 그 밖에 눈여겨볼 작은 변경
+
+- 리소스 없음 오류 코드가 `-32002`에서 `-32602`(Invalid Params)로 바뀌었다.
+- `-32020`에서 `-32099` 구간은 MCP 스펙 예약이다. `-32000`에서 `-32019`는 구현 정의 구간으로 남는다.
+- `inputSchema`, `outputSchema`가 JSON Schema 2020-12 키워드를 모두 허용한다.
+- 인가 쪽에서 RFC 9207 `iss` 검증, DCR의 `application_type` 지정, issuer별 자격 증명 분리가 들어갔다.
+
+## 마이그레이션 체크리스트
+
+- [ ] 코드에서 `Mcp-Session-Id`, 세션 맵, sticky session 설정에 의존하는 곳을 모두 찾는다
+- [ ] 호출 간 상태는 서버 발급 handle을 툴 인자로 받는 방식으로 바꾼다
+- [ ] `initialize` 처리 로직을 요청별 `_meta` 해석으로 옮기고, 버전 불일치 시 `UnsupportedProtocolVersionError`를 돌려준다
+- [ ] `server/discover`를 구현한다
+- [ ] HTTP 서버가 `Mcp-Method`, `Mcp-Name` 헤더를 검증하고 본문과 다르면 거절하는지 확인한다
+- [ ] 서버발 `elicitation/create` 등을 MRTR(`input_required` + 재시도)로 바꾼다
+- [ ] `requestState`에 HMAC 또는 AEAD 무결성, 주체·만료·원 요청 식별자를 넣는다
+- [ ] 모든 결과에 `resultType`을 넣는다
+- [ ] 목록·discover·read 결과에 `ttlMs`, `cacheScope`를 넣고, 사용자별 결과는 `"private"`로 둔다
+- [ ] `tools/list` 순서를 결정적으로 만든다
+- [ ] Tasks를 썼다면 `tasks/result` 의존을 `tasks/get` 폴링으로 바꾸고 확장으로 opt-in 한다
+- [ ] GET 엔드포인트와 `resources/subscribe`를 `subscriptions/listen`으로 옮긴다
+- [ ] 스트림 재개(`Last-Event-ID`)에 기대던 로직을 지우고, 끊긴 요청은 새 id로 재발행하게 한다
+- [ ] `ping`, `logging/setLevel` 호출을 제거한다
+- [ ] Roots, Sampling, Logging, HTTP+SSE 사용처를 목록으로 만들고 12개월 안에 대안으로 옮길 계획을 세운다
+- [ ] 요청 `_meta`의 `traceparent`를 받아 서버 span에 이어 붙인다
+- [ ] 오류 코드 변경(`-32002` 에서 `-32602` 등)에 맞춰 클라이언트·테스트를 고친다
+- [ ] 사용하는 SDK의 2026-07-28 지원 버전과 마이그레이션 노트를 확인하고 스테이징에서 먼저 돌린다
+
+## 한계와 아직 모르는 것
+
+- 이 글은 changelog와 블로그 수준에서 확인한 내용이다. 각 SEP 본문과 스키마 전체는 읽지 않았다. 세부 필드 제약은 스펙 본문을 다시 봐야 한다.
+- 출처 사이에 시점 표현이 엇갈린다. 공식 블로그는 7월 28일 "출시"로 쓰고, 8월 5일자 Google 블로그는 "release candidate"로 부른다. 어느 쪽이 정확한 시점의 상태였는지는 확인하지 못했다.
+- 공식 블로그는 Tier 1 SDK 4종(TypeScript, Python, Go, C#)이 7월 28일 새 스펙을 지원한다고 쓰고, Google 블로그는 같은 SDK들이 beta 릴리스라고 쓴다. 현재 안정판 여부는 각 SDK 저장소에서 확인해야 한다.
+- OpenTelemetry 전파 규약은 changelog의 한 줄만 확인했다. 정확한 키 위치와 형식은 스펙 본문을 봐야 한다.
+- 구버전 클라이언트와 신버전 서버가 섞인 환경에서 실제로 어떻게 공존시키는지(듀얼 스택 운영 등)는 공식 가이드를 찾지 못했다.
+- `ttlMs` 값을 얼마로 잡아야 하는지에 대한 권장치는 없다. 예시의 `3600000`은 문서 예시일 뿐이다.
+
+## 출처
+
+- https://modelcontextprotocol.io/specification/2026-07-28/changelog
+- https://blog.modelcontextprotocol.io/posts/2026-07-28/
+- https://developers.googleblog.com/scaling-ai-agent-infrastructure-with-the-mcp-stateless-updates/
+- https://modelcontextprotocol.io/community/feature-lifecycle
+- https://modelcontextprotocol.io/extensions/overview
+- https://modelcontextprotocol.io/specification/2026-07-28/basic/patterns/mrtr

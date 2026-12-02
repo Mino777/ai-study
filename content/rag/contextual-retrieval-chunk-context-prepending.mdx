@@ -12,16 +12,20 @@ tags:
   - hybrid-search
 confidence: 4
 status: complete
-description: Anthropic이 공개한 RAG 품질 개선 기법. 청크를 임베딩하기 전에 원본 문서 맥락을 요약해 prepend하면 검색 실패율을 49~67% 줄일 수 있다.
+description: >-
+  Anthropic이 공개한 RAG 품질 개선 기법. 청크를 임베딩하기 전에 원본 문서 맥락을 요약해 prepend하면 검색 실패율을
+  49~67% 줄일 수 있다.
 connections:
   - rag/rag-overview
   - rag/vector-search-basics
   - context-engineering/context-engineering-fundamentals
   - evaluation/llm-as-judge-pattern
   - tokenomics/claude-code-token-levers-catalog
+  - rag/rag-vs-long-context-agentic-retrieval-2026
 generated_by: claude
 last_verified: '2026-04-30'
-applicable_to: ["any"]
+applicable_to:
+  - any
 quiz:
   - question: Contextual Retrieval에서 컨텍스트를 생성하는 시점은 언제인가?
     choices:
@@ -30,15 +34,21 @@ quiz:
       - LLM이 응답을 생성할 때 (Generation time)
       - 청크를 분할할 때 (Chunking time)
     answer: 1
-    explanation: Contextual Retrieval은 인덱싱 전처리 단계에서 각 청크에 컨텍스트를 prepend한다. 쿼리 타임에 하면 레이턴시가 폭발하고 일관성도 깨진다.
-  - question: Anthropic 보고서 기준, Contextual Embeddings + BM25 + Reranking 조합의 검색 실패율 감소율은?
+    explanation: >-
+      Contextual Retrieval은 인덱싱 전처리 단계에서 각 청크에 컨텍스트를 prepend한다. 쿼리 타임에 하면 레이턴시가
+      폭발하고 일관성도 깨진다.
+  - question: >-
+      Anthropic 보고서 기준, Contextual Embeddings + BM25 + Reranking 조합의 검색 실패율
+      감소율은?
     choices:
       - 약 20%
       - 약 35%
       - 약 49%
       - 약 67%
     answer: 3
-    explanation: Contextual Embeddings만이면 49%, 여기에 BM25 하이브리드 + Reranking을 추가하면 67% 감소. 조합 효과가 크다.
+    explanation: >-
+      Contextual Embeddings만이면 49%, 여기에 BM25 하이브리드 + Reranking을 추가하면 67% 감소. 조합
+      효과가 크다.
   - question: Contextual Retrieval의 가장 큰 비용 위험 요소는?
     choices:
       - Vector DB 저장 비용 증가
@@ -46,7 +56,9 @@ quiz:
       - BM25 인덱스 구축 시간
       - 검색 시 cross-encoder 추가 호출
     answer: 1
-    explanation: 청크 수만큼 Claude 호출이 발생한다. 문서 1000개 × 평균 20청크 = 20,000 LLM 호출. Prompt Caching으로 전체 문서를 캐시하면 토큰 비용 90%+ 절감 가능.
+    explanation: >-
+      청크 수만큼 Claude 호출이 발생한다. 문서 1000개 × 평균 20청크 = 20,000 LLM 호출. Prompt
+      Caching으로 전체 문서를 캐시하면 토큰 비용 90%+ 절감 가능.
 ---
 
 ## 왜 RAG는 여전히 틀리는가
