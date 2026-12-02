@@ -23,6 +23,7 @@ connections:
   - context-engineering/context-scaling-3-layer-architecture
   - context-engineering/bitemporal-knowledge-graph-jit-recall-design
   - harness-engineering/compound-phase-4-cross-update-pattern
+  - frontend-ai/quiz-srs-sm2-localstorage-implementation
 status: complete
 description: >-
   ai-study 위키(120 entries, Compound Engineering)와 Karpathy LLM Wiki
@@ -90,7 +91,7 @@ quiz:
 | 위키 린트 | **방금 추가** — Directive 59%, 일방향 327건 | 모순/고아/갭 탐지 (lint 워크플로 내장) |
 | AI Agent Directive | **59%** (46/78 non-journal) | 없음 (implicit LLM-friendly markdown) |
 | 도구 | Next.js 웹앱 (배포 가능) | Obsidian (로컬) |
-| 퀴즈 | 3문항 자가 점검 + SM-2 SRS | 없음 |
+| 퀴즈 | 3문항 자가 점검 + 고정 간격 SRS(Leitner 계열 — SM-2 아님, 2026-12-02 정정) | 없음 |
 | 시리즈/Journal | 3 시리즈, 42 에피소드 | 없음 (flat structure) |
 | 배포 | Vercel auto-deploy (public) | 로컬 only |
 
@@ -125,7 +126,7 @@ quadrantChart
 | **S2** | **AI Agent Directive 표준** | 78개 non-journal 중 46개(59%)에 명시적 Trigger/Steps/Anti-patterns. Karpathy 위키는 LLM-friendly markdown이지만 *에이전트 실행 지시문*은 없음 |
 | **S3** | **JIT 벡터 검색** | multilingual-e5-small + 쿼리 라우터. 1287 청크에서 1~2ms. Karpathy는 index.md 텍스트 매칭만 |
 | **S4** | **구조화된 카테고리 + 시리즈** | 13 카테고리 × 3 시리즈(Harness/iOS/Aidy Journal). Karpathy는 flat wiki |
-| **S5** | **퀴즈 + SRS** | 120 엔트리에 3문항 자가 점검 + SM-2 스케줄. 학습 검증 레이어 |
+| **S5** | **퀴즈 + SRS** | 120 엔트리에 3문항 자가 점검 + 고정 간격 복습 스케줄(Leitner 계열, 2026-12-02 코드 확인 결과 SM-2 아님). 학습 검증 레이어 |
 | **S6** | **공개 배포** | Vercel auto-deploy. 포트폴리오로 기능. Karpathy는 로컬 Obsidian |
 
 ### Weaknesses (약점) — 개선 필요

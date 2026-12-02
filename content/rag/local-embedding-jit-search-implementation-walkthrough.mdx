@@ -1,0 +1,294 @@
+---
+title: "로컬 임베딩 JIT 검색 구현 해부 — 300줄짜리 RAG 가 실제로 어떻게 돌고 어디서 조용히 깨지나"
+description: "ai-study 의 Layer 3 JIT 검색(embed-content·search·query-router·훅)을 코드로 읽고, 설계 의도와 실제 동작이 어긋난 지점과 운영 함정을 정리한다."
+category: rag
+date: "2026-12-02"
+tags: ["rag", "embedding", "jit-retrieval", "transformers-js", "multilingual-e5", "code-reading", "claude-code-hooks"]
+confidence: 4
+connections:
+  - "rag/vector-search-basics"
+  - "rag/rag-vs-long-context-agentic-retrieval-2026"
+  - "rag/contextual-retrieval-chunk-context-prepending"
+  - "harness-engineering/harness-journal-025-jit-retrieval-poc-phase1"
+  - "context-engineering/context-scaling-3-layer-architecture"
+  - "harness-engineering/harness-journal-036-shared-state-write-serialization-file-lock"
+generated_by: "claude"
+last_verified: "2026-12-02"
+applicable_to: ["any"]
+quiz:
+  - question: "이 저장소의 search.mjs 에서 쿼리 라우터(routeQuery)의 판정이 실제로 검색을 막는 경우는?"
+    choices:
+      - "모든 호출에서 막는다"
+      - "--inject 도 --force 도 없는 사람용 verbose 호출에서만 막는다"
+      - "--inject 호출에서만 막는다"
+      - "색인 파일이 없을 때만 막는다"
+    answer: 1
+    explanation: "조건문이 `!route.shouldSearch && !forceSearch && !injectMode` 라서 --inject 를 붙이면 라우터 판정과 무관하게 검색한다. CLAUDE.md 가 에이전트에게 지시하는 호출이 바로 --inject 라, 에이전트 경로에서 라우터는 사실상 꺼져 있다."
+  - question: "multilingual-e5 계열 모델을 쓸 때 모델 카드가 요구하지만 이 구현이 생략한 것은?"
+    choices:
+      - "벡터 정규화"
+      - "mean pooling"
+      - "입력 앞에 query: / passage: 접두사 붙이기"
+      - "384 차원 출력"
+    answer: 2
+    explanation: "embed-content.mjs 와 search.mjs 모두 `extractor(text, { pooling: \"mean\", normalize: true })` 만 호출하고 접두사를 붙이지 않는다. 모델 카드는 접두사가 없으면 성능이 떨어진다고 명시한다. 효과는 benchmark-models.mjs 로 실측해서 판단해야 한다."
+  - question: "@xenova/transformers v2 에서 @huggingface/transformers v3 이상으로 옮길 때 기존 색인과 벡터를 맞추려면?"
+    choices:
+      - "아무것도 안 해도 된다"
+      - "pipeline 호출에 dtype 을 양자화(q8)로 명시하고, 같은 문장의 두 버전 임베딩 코사인을 비교한다"
+      - "차원을 768 로 바꾼다"
+      - "normalize 를 끈다"
+    answer: 1
+    explanation: "v2 는 기본으로 양자화 ONNX(model_quantized.onnx)를 받고, v3 부터는 dtype 옵션으로 정밀도를 고르며 Node 기본은 fp32 다. 명시하지 않으면 조용히 다른 가중치로 임베딩해서 옛 색인과 섞인다."
+---
+
+## 한 줄 요약
+
+이 위키의 JIT 검색은 **스크립트 3개(embed-content, search, query-router) + 훅 2개**, 합쳐서 300줄 남짓이다. 설계 철학은 [Journal 025](/wiki/harness-engineering/harness-journal-025-jit-retrieval-poc-phase1)와 [3-레이어 아키텍처](/wiki/context-engineering/context-scaling-3-layer-architecture)에 있다. 이 글은 **코드를 한 줄씩 읽어서 "설계 문서에 적힌 것"과 "코드가 실제로 하는 것"의 차이**, 그리고 새 머신·다른 망에서 조용히 깨지는 지점을 정리한다.
+
+읽은 파일: `scripts/embed-content.mjs`, `scripts/search.mjs`, `scripts/lib/query-router.mjs`, `scripts/benchmark-models.mjs`, `scripts/shadow-benchmark.mjs`, `data/search-hits.json`, `.claude/hooks/jit-search-first.sh`, `.claude/hooks/session-start.sh`, `package.json`, `NEXT.md`.
+
+## 전체 흐름
+
+```mermaid
+flowchart LR
+  subgraph IDX["색인 npm run embed-content"]
+    SRC["content/*.mdx\ndocs/solutions/*.md\ndocs/retros/*.md"] --> CH["chunkByH2\nH2 분할 · 합치기 · 자르기"]
+    CH --> ET["buildEmbeddingText\n제목 + H2 + 본문"]
+    ET --> EM["multilingual-e5-small\nmean pooling · normalize"]
+    EM --> JS["public/embeddings.json\n(gitignored)"]
+  end
+  subgraph QRY["검색 npm run search"]
+    Q["질문"] --> RT{"routeQuery"}
+    RT -- "skip (verbose 모드만)" --> STOP["검색 생략"]
+    RT -- "search 또는 --inject" --> QE["질문 임베딩"]
+    QE --> BF["전 청크 dot product\nbrute force"]
+    BF --> TOP["Top-K 를 slug 로 묶기"]
+    TOP --> HIT["data/search-hits.json\n히트 카운트"]
+  end
+  JS --> BF
+  HOOK["jit-search-first 훅\n(Read content/*.mdx)"] -. "색인 있으면\nadditionalContext 권장" .-> Q
+```
+
+## 1. 색인 — chunkByH2 는 3패스다
+
+`embed-content.mjs` 의 청킹은 이름처럼 단순히 H2 로 자르는 게 아니라 **세 번 돈다**.
+
+```js
+// 1패스: `## ` 를 만날 때마다 청크 확정. 첫 H2 이전 서두도 별도 청크
+if (/^## /.test(line)) { chunks.push({ h2: current.h2, text: ... }); ... }
+
+// 2패스: MIN_CHUNK_LEN(200자) 미만이면 다음 청크와 합침
+if (buffer.text.length < MIN_CHUNK_LEN) { buffer = { h2: buffer.h2 || chunk.h2, text: ... } }
+
+// 3패스: MAX_CHUNK_LEN(2000자) 초과면 글자 수로 단순 절단, h2 에 "(cont. N)" 표시
+final.push({ h2: chunk.h2 + (part > 0 ? ` (cont. ${part})` : ""), text: remaining.slice(0, MAX_CHUNK_LEN) });
+
+// 마지막: 50자 미만 잔여물 제거
+return final.filter((c) => c.text.length >= 50);
+```
+
+읽으면서 보이는 것들:
+
+- **H3 이하는 경계로 쓰지 않는다.** 긴 H2 절은 3패스에서 글자 수로 잘리므로 문장·코드블록 중간에서 끊길 수 있다. 주석에도 "향후 토큰 기반으로 개선"이라고 남아 있다.
+- **헤더 주석과 코드가 어긋나 있다.** 파일 상단 주석은 "100자 미만이면 합침", "106 문서 × 5 청크 ≈ 750KB"라고 적지만, 코드 상수는 `MIN_CHUNK_LEN = 200` 이고 실측 색인은 [Journal 025](/wiki/harness-engineering/harness-journal-025-jit-retrieval-poc-phase1) 기준 1287 청크·약 12MB 다. 주석이 POC 첫날 상태로 얼어 있는 전형적인 드리프트다.
+- **임베딩 입력에 맥락을 붙인다.** `buildEmbeddingText` 는 `# 엔트리 제목` + `## H2 제목` + 본문을 이어 붙인다. 청크만 떼어 놓으면 "이 절이 무슨 글의 일부인지"가 사라지는 문제를 제목으로 보완하는 것으로, [Contextual Retrieval](/wiki/rag/contextual-retrieval-chunk-context-prepending)의 가장 값싼 버전이다(LLM 요약 대신 메타데이터 문자열).
+
+색인 대상은 `SOURCES` 배열로 세 곳이다. 엔트리(`content/`), 솔루션(`docs/solutions/`), 회고(`docs/retros/`). 솔루션을 넣은 이유는 주석에 박혀 있다 — "에러 메시지 → 과거 솔루션" 검색이 가장 가치 있는 자산인데 Phase 1 은 이걸 빼먹었다.
+
+## 2. 색인 파일 구조와 "brute force 로 충분한가"
+
+색인은 한 덩어리 JSON 이다.
+
+```js
+const index = {
+  model: "Xenova/multilingual-e5-small",
+  dim: vectors[0]?.length || 0,
+  created_at: new Date().toISOString(),
+  chunks: allChunks.map((meta, i) => ({ ...meta, vector: vectors[i] })),
+};
+```
+
+청크마다 `source · slug · category · title · tags · date · confidence · h2_title · chunk_index · chunk_text · vector` 를 가진다. 검색 쪽(`search.mjs`)은 이 파일을 통째로 `JSON.parse` 하고 모든 청크와 내적을 계산한다.
+
+```js
+function cosineSimilarity(a, b) {
+  // 둘 다 정규화된 벡터 → dot product 가 코사인
+  let dot = 0;
+  for (let i = 0; i < a.length; i++) dot += a[i] * b[i];
+  return dot;
+}
+```
+
+2026-12-02 기준 규모는 `content/` MDX 321개, `docs/solutions` 43개, `docs/retros` 46개로 파일 410개다. 청크 수는 마지막 실측이 1287개(Journal 025 갱신 로그)다. 1000 단위 청크 × 384 차원 내적은 [벡터 검색 기초](/wiki/rag/vector-search-basics)가 말하는 "ANN 이 필요 없는 구간"이고, 실측 검색 시간도 1-2ms 였다.
+
+진짜 비용은 검색이 아니라 **로딩**이다.
+
+- 벡터를 10진 텍스트로 직렬화하므로 float 하나가 바이너리 4바이트 대신 문자 열몇 개가 된다. 384 × 4 = 1536바이트면 될 벡터가 텍스트로는 몇 배가 되고, 그래서 1287 청크에 약 12MB 가 나온다.
+- 호출마다 12MB JSON 파싱 + 모델 로딩이 일어난다. 체감 지연의 대부분은 여기서 나오고 내적 루프는 무시할 수준이다.
+
+규모가 지금의 10배쯤 되기 전까지는 ANN 보다 **`Float32Array` 바이너리 저장**이 먼저 손댈 레버다.
+
+## 3. 검색 — --inject 모드와 slug 묶기
+
+에이전트가 쓰는 호출은 `npm run search -- "<질문>" 3 --inject` 다. inject 모드는 사람용 출력 대신 컨텍스트에 바로 넣을 마크다운을 낸다.
+
+```js
+// 같은 엔트리의 여러 청크는 하나로 합침
+const bySlug = new Map();
+for (const r of top) { if (!bySlug.has(r.slug)) bySlug.set(r.slug, []); bySlug.get(r.slug).push(r); }
+console.log(`<!-- JIT: ${bySlug.size} entries, ${top.length} chunks, ${elapsed}ms -->`);
+```
+
+Top-K 는 **청크 단위**로 자르고, 출력은 **엔트리 단위**로 묶는다. 그래서 "3" 을 넘겨도 한 글의 청크 3개만 나올 수 있다. 다양성을 원하면 slug 기준 중복 제거를 Top-K 자르기 *전에* 해야 한다(MMR 같은 재순위의 최소 버전).
+
+## 4. 쿼리 라우터 — 설계와 실제 동작의 간극
+
+`query-router.mjs` 는 "모든 쿼리에 RAG 를 돌리면 Layer 3 가 선형 비용으로 회귀한다"는 안티패턴을 막으려고 만든 규칙 기반 라우터다. 판정 순서는 이렇다.
+
+1. `SKIP_PATTERNS` — 인사말, 5자 이하 → 건너뜀
+2. `EXPLICIT_TRIGGERS` — `/search`, `검색:` 등 → 검색
+3. `ERROR_KEYWORDS` — error, 에러, 실패, timeout, TypeError 등 → 검색
+4. `TECH_KEYWORDS` — mermaid, 프롬프트, 하네스, 어떻게, 비교 등 → 1개 이상이면 검색
+5. 20자 이상 → 검색(낮은 확신)
+6. 나머지 → 건너뜀
+
+직접 돌려 본 결과(2026-12-02):
+
+| 질문 | 판정 | 이유 |
+|---|---|---|
+| `안녕하세요` | 건너뜀 | 5자 이하 규칙에 걸림 |
+| `안녕하세요 반가워요` | 건너뜀 | 인사말 규칙이 아니라 **no_match** 로 떨어짐 |
+| `useEffect 무한 루프` | **건너뜀** | 키워드 사전에 없고 20자 미만 |
+| `Mermaid 렌더가 깨져` | 검색 | tech_keyword 1개 |
+| `Layer 3 색인 재생성 절차 알려줘` | 검색 | 20자 이상 |
+
+여기서 세 가지가 보인다.
+
+- **한글에 `\b` 가 안 먹는다.** 인사말 패턴이 `^(안녕|감사|...)\b` 인데, JavaScript 정규식의 `\b` 는 ASCII 단어 문자 기준이라 한글 사이에는 경계가 없다. "안녕하세요 반가워요"가 skip_pattern 이 아니라 no_match 로 내려간 이유다. 결과적으로 건너뛰긴 하지만 우연이다.
+- **원칙과 반대인 거짓 음성이 있다.** 주석의 설계 원칙은 "놓치는 것보다 불필요한 검색이 낫다, 의심스러우면 검색"인데, 사전에 없는 짧은 기술 질문(`useEffect 무한 루프`)은 그대로 놓친다. 사전 방식 라우터의 숙명이다.
+- **에이전트 경로에서는 라우터가 꺼져 있다.** 가장 중요한 발견이다.
+
+```js
+if (!route.shouldSearch && !forceSearch && !injectMode) {
+  console.log(`🚫 검색 스킵 (reason: ${route.reason}, ...)`);
+  process.exit(0);
+}
+```
+
+`--inject` 가 붙으면 라우터 판정과 무관하게 검색한다. 그리고 CLAUDE.md 가 에이전트에게 시키는 호출이 바로 `--inject` 다. 즉 **라우터는 사람이 터미널에서 칠 때만 동작**한다. 이건 버그라기보다 합리적인 선택에 가깝다 — 에이전트가 검색 명령을 실행했다는 것 자체가 이미 "검색하겠다"는 라우팅 결정이고, 검색 비용이 1-2ms 라 막을 이유가 약하다. 다만 [3-레이어 글](/wiki/context-engineering/context-scaling-3-layer-architecture)이 "라우터가 먼저"를 핵심으로 내세우는 것과 실제 코드는 다르다는 점은 알고 있어야 한다. 진짜 라우팅은 스크립트가 아니라 **에이전트의 판단 + 훅**이 하고 있다.
+
+## 5. 임베딩 모델 사용법 — e5 접두사가 빠져 있다
+
+`multilingual-e5` 계열은 학습 방식 때문에 입력 앞에 역할 접두사를 붙이도록 되어 있다. [모델 카드](https://huggingface.co/intfloat/multilingual-e5-small)는 질문에는 `query: `, 문서에는 `passage: ` 를 붙이고, 붙이지 않으면 성능이 떨어진다고 적는다.
+
+이 저장소의 두 스크립트는 모두 접두사 없이 호출한다.
+
+```js
+// embed-content.mjs
+const output = await extractor(text, { pooling: "mean", normalize: true });
+// search.mjs
+const queryOutput = await extractor(query, { pooling: "mean", normalize: true });
+```
+
+그럼에도 [Journal 025](/wiki/harness-engineering/harness-journal-025-jit-retrieval-poc-phase1) 갱신 로그 기준 한국어 Top-1 이 0% 에서 60% 로 올랐다. 모델 교체만으로 얻은 개선이고, 접두사는 **아직 안 당긴 레버**다. 다만 효과 크기는 추정하지 말고 재야 한다. `benchmark-models.mjs` 의 고정 쿼리 7개와 `shadow-benchmark.mjs` 의 기대 slug 적중률이 이미 있으므로, 접두사 유무 두 가지로 색인을 만들어 같은 쿼리셋을 돌리면 된다. 색인 쪽과 검색 쪽을 **반드시 같이** 바꿔야 한다(한쪽만 붙이면 오히려 나빠진다).
+
+## 6. 히트 카운트 — 무엇이 실제로 쓰이나
+
+`recordHits` 는 검색할 때마다 Top-K 의 고유 slug 마다 카운트를 올려 `data/search-hits.json`(git 추적)에 쓴다. 이 데이터는 대시보드 UI 에도 노출된다.
+
+현재 파일을 열어 보면 `totalQueries: 36`, 히트된 slug 51개, `lastUpdated: 2026-05-13` 이다. 숫자 자체보다 **마지막 갱신일이 6개월 반 전**이라는 게 신호다. 색인이 없는 머신에서는 검색이 실패하므로 카운트도 안 쌓인다. 히트 카운트는 "어떤 글이 쓰이나"보다 먼저 **"검색이 돌고는 있나"**의 생존 신호로 읽어야 한다.
+
+구현상 주의할 점 두 가지.
+
+- **읽고-고치고-쓰기가 원자적이지 않다.** 세션 두 개가 동시에 검색하면 한쪽 증가분이 사라진다. 카운트가 몇 개 틀려도 되는 용도라 허용 가능하지만, 정확도가 필요해지면 [공유 상태 쓰기 직렬화](/wiki/harness-engineering/harness-journal-036-shared-state-write-serialization-file-lock) 패턴이 필요하다.
+- **추적 파일을 매번 수정한다.** 검색할 때마다 작업 트리가 더러워진다. worktree 에서 검색하면 그 worktree 의 diff 에 섞이므로 커밋 전에 걸러야 한다.
+
+## 7. 훅 — 검색으로 유도하되, 못 하면 조용히 비킨다
+
+에이전트가 위키를 직접 열기 전에 검색을 먼저 하도록 만드는 건 `jit-search-first.sh`(PreToolUse, Read 매처)다.
+
+```bash
+case "$FILE_PATH" in
+  */content/*.mdx) ;;
+  *) exit 0 ;;
+esac
+ROOT="${FILE_PATH%%/content/*}"
+# 색인이 없으면 검색 자체가 불가능 → 권장하지 않는다
+[ -f "$ROOT/public/embeddings.json" ] || exit 0
+printf '%s\n' '{"hookSpecificOutput":{"hookEventName":"PreToolUse","additionalContext":"💡 JIT_SEARCH: ..."}}'
+```
+
+설계 포인트:
+
+- **차단이 아니라 권장이다.** exit 0 + `additionalContext` 로 문구만 넣는다. 파일 전체가 필요한 경우가 정당하게 존재하기 때문이다.
+- **루트를 경로에서 역산한다.** `${FILE_PATH%%/content/*}` 로 정본 클론이든 `/tmp` 의 worktree 든 같은 규칙이 적용된다.
+- **색인이 없으면 아무 말도 안 한다.** 실행할 수 없는 명령을 권하면 에이전트는 실패하는 검색을 돌리고 다시 파일을 읽는다. 왕복만 늘어난다.
+- 대신 "색인 없음"은 **세션 시작 시 한 번** `session-start.sh` 가 stdout 으로 알린다. 매 Read 마다 경고하는 대신 한 번만 알리고 이후엔 비키는 분업이다.
+
+이 훅은 2026-12-02 이전까지 옛 환경변수(`CLAUDE_TOOL_INPUT`)만 읽어 경로가 늘 비어 있었고, 그래서 한 번도 동작하지 않았다. "검색 먼저" 규약은 몇 달 동안 문서에만 있었던 셈이다.
+
+## 8. 운영 함정 — 새 머신에서 깨지는 순서
+
+| 증상 | 원인 | 대응 |
+|---|---|---|
+| `npm run search` 가 `Index not found` 로 종료 | `public/embeddings.json` 은 gitignored. 클론하면 없다 | `npm run embed-content` 1회 |
+| 색인 생성이 모델 다운로드에서 실패 | SSL 검사 프록시가 있는 망에서는 huggingface.co 인증서 체인이 깨진다 | 그런 망 밖에서 생성. 망의 루트 인증서를 끌어다 쓰는 우회는 하지 않는다 |
+| Claude Code sandbox 안에서 `ENOTFOUND` | Node 내장 fetch 는 기본적으로 `HTTPS_PROXY` 같은 프록시 환경변수를 따르지 않아 sandbox 의 필터 프록시를 거치지 못한다 | 최신 Node 의 `NODE_USE_ENV_PROXY=1` 또는 sandbox 밖 실행 |
+| `npm ci` 후 다시 모델 다운로드 | v2 의 기본 캐시는 `node_modules/@xenova/transformers/.cache`(패키지 폴더 안). `npm ci` 가 `node_modules` 를 지우면 캐시도 사라진다. 스크립트 주석의 `./node_modules/.cache` 는 부정확 | 캐시를 `env.cacheDir` 로 저장소 밖에 고정 |
+| 라이브러리 이전 후 검색 품질이 이상함 | 아래 dtype 함정 | 아래 참조 |
+
+### transformers v2 → v3/v4 이전의 dtype 함정
+
+`package.json` 은 아직 `@xenova/transformers ^2.17.2` 다. NEXT.md 백로그는 이 패키지가 npm audit high 5건의 출처라 `@huggingface/transformers` v4 로 옮기자고 적고 있다. 함정은 기본 정밀도다.
+
+- v2 는 기본으로 **양자화 모델**(`model_quantized.onnx`)을 받는다.
+- v3 부터는 [`dtype` 옵션](https://huggingface.co/docs/transformers.js/guides/dtypes)으로 정밀도를 고르고, Node(CPU) 기본값은 fp32 다.
+
+패키지 이름만 바꾸면 **다른 가중치로 질문을 임베딩해서 옛 색인과 비교**하게 된다. 에러는 안 나고 점수만 미묘하게 틀어진다. 그래서 이전 절차는 다음 순서여야 한다.
+
+1. `pipeline("feature-extraction", model, { dtype: "q8" })` 로 명시
+2. 같은 문장 몇 개를 두 라이브러리로 임베딩해 코사인이 1 에 가까운지 확인
+3. `embed-content` 로 색인 재생성(색인과 검색이 같은 라이브러리를 쓰게)
+4. `shadow-benchmark` 로 적중률이 이전 이상인지 확인
+
+색인 JSON 에 `model` 은 기록하지만 **라이브러리 버전과 dtype 은 기록하지 않는다**는 점도 같이 고칠 만하다. `search.mjs` 가 시작할 때 색인 메타와 현재 설정을 비교해 다르면 경고하면, 이런 조용한 불일치를 구조적으로 막을 수 있다.
+
+## 9. 정리 — 다음에 당길 레버 순서
+
+| 순서 | 레버 | 근거 |
+|---|---|---|
+| 1 | 색인 생성(머신마다) + 히트 카운트로 생존 확인 | 색인이 없으면 나머지가 전부 무의미 |
+| 2 | 색인 메타에 라이브러리·dtype 기록 + 검색 시 대조 | 이전 작업 전에 안전망부터 |
+| 3 | transformers v4 이전(dtype q8 명시) | audit high 5건 해소 |
+| 4 | e5 접두사 실험 | 벤치마크 스크립트가 이미 있음. 색인·검색 동시 변경 |
+| 5 | Top-K 전 slug 중복 제거 | inject 출력 다양성 |
+| 6 | 바이너리 벡터 저장 | 로딩 비용. 규모가 커지면 |
+
+ANN 이나 벡터 DB 는 이 목록에 없다. 이 규모에서 병목은 검색 알고리즘이 아니라 **색인이 실제로 존재하고, 색인과 질문이 같은 방식으로 임베딩되고 있는가**다.
+
+## AI Agent Directive
+
+### Trigger
+- 이 저장소에서 `npm run search` 가 실패하거나, JIT 검색 결과 품질이 이상할 때
+- 임베딩 라이브러리·모델·청킹 규칙을 바꾸려 할 때
+
+### Actionable Steps
+1. `ls public/embeddings.json` 으로 색인 존재부터 확인. 없으면 `npm run embed-content`(SSL 검사 프록시 망이면 실패가 정상)
+2. 라이브러리·dtype·접두사·청킹 중 하나라도 바꾸면 **색인과 검색을 같이** 바꾸고 색인을 재생성
+3. 변경 전후로 `node scripts/shadow-benchmark.mjs` 를 돌려 적중률을 수치로 비교
+4. `data/search-hits.json` 변경분은 의도한 게 아니면 커밋에서 제외
+
+### Anti-patterns
+- 패키지 이름만 바꾸고 기존 색인을 그대로 쓰기(dtype 불일치)
+- 라우터가 에이전트 호출을 걸러 준다고 가정하기(`--inject` 는 라우터를 건너뜀)
+- 접두사 효과를 벤치마크 없이 숫자로 주장하기
+
+## 출처 / 검증 메모
+
+- 코드: 이 저장소 `scripts/embed-content.mjs`, `scripts/search.mjs`, `scripts/lib/query-router.mjs`, `.claude/hooks/jit-search-first.sh`, `.claude/hooks/session-start.sh` (2026-12-02 main 기준)
+- 라우터 판정 표: 2026-12-02 `routeQuery` 를 직접 호출해 얻은 결과
+- 규모: `content/` 321, `docs/solutions` 43, `docs/retros` 46 파일(2026-12-02 실측). 청크 1287·약 12MB 는 Journal 025 갱신 로그 실측값
+- 캐시 경로: `node_modules/@xenova/transformers/src/env.js` 의 `cacheDir` 기본값
+- e5 접두사: [intfloat/multilingual-e5-small 모델 카드](https://huggingface.co/intfloat/multilingual-e5-small)
+- dtype: [Transformers.js dtypes 가이드](https://huggingface.co/docs/transformers.js/guides/dtypes)

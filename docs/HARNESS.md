@@ -151,7 +151,7 @@
 - `SearchDialog` — Cmd+K 검색 + GraphSearchContext. `public/search-index.json` lazy fetch. layout.tsx 글로벌 1회 mount
 - `Sidebar` — 카테고리 트리 + `SeriesSubGroup` (frontmatter `series` 기반). 새 시리즈는 `SERIES_LABELS` (schema.ts) 한 줄 추가
 - `MermaidRenderer` — 클라이언트 DOM 직접 렌더. `rehypeMermaid` 플러그인과 쌍 (Shiki 간섭 우회)
-- `Quiz` / `QuizWidget` — frontmatter quiz 배열 기반 자가 점검 + SM-2 SRS 스케줄
+- `Quiz` / `QuizWidget` — frontmatter quiz 배열 기반 자가 점검 + 고정 간격 SRS 스케줄 (Leitner 계열, SM-2 아님 — `frontend-ai/quiz-srs-sm2-localstorage-implementation`)
 
 ### API Routes
 - `/api/og` — OG 이미지 자동 생성 (Edge Runtime, next/og, Noto Sans KR)

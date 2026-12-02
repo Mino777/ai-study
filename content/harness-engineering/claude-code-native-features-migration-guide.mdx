@@ -4,7 +4,7 @@ description: Claude Code가 공식 지원하는 기능 전체 카탈로그 + 커
 category: harness-engineering
 date: '2026-05-08'
 status: complete
-last_verified: '2026-06-03'
+last_verified: '2026-12-02'
 tags:
   - claude-code
   - native-features
@@ -14,11 +14,11 @@ tags:
   - tokenomics
 confidence: 3
 connections:
-  - claude-code-token-levers-catalog
-  - orchestrator-worker-tmux-communication-rules
-  - bash-watcher-zero-token-polling
-  - dispatch-state-idle-false-positive
-  - tmux-flush-automation-pattern
+  - tokenomics/claude-code-token-levers-catalog
+  - harness-engineering/orchestrator-worker-tmux-communication-rules
+  - harness-engineering/bash-watcher-zero-token-polling
+  - harness-engineering/dispatch-state-idle-false-positive
+  - harness-engineering/tmux-flush-automation-pattern
   - harness-engineering/agents-md-orchestration-patterns
   - harness-engineering/claude-code-codex-migration
   - harness-engineering/claude-code-production-hooks
@@ -245,13 +245,15 @@ claude --worktree feature-auth
       "matcher": "Bash",
       "hooks": [{
         "type": "command",
-        "command": "if echo \"$CLAUDE_TOOL_INPUT\" | python3 -c \"import sys,json; print(json.load(sys.stdin).get('command',''))\" 2>/dev/null | grep -qE 'git commit'; then pytest tests/ -x --tb=short 2>&1 | tail -5; [ $? -ne 0 ] && exit 2; fi",
-        "timeout": 60000
+        "command": "if python3 -c \"import sys,json; print(json.load(sys.stdin).get('tool_input',{}).get('command',''))\" 2>/dev/null | grep -qE 'git commit'; then pytest tests/ -x --tb=short > /tmp/qa.log 2>&1 || { tail -5 /tmp/qa.log >&2; exit 2; }; fi",
+        "timeout": 60
       }]
     }]
   }
 }
 ```
+
+> **2026-12-02 정정:** 훅 입력은 `CLAUDE_TOOL_INPUT` 환경변수가 아니라 **stdin JSON** 이고 필드는 `tool_input` 아래에 있다. 옛 예시는 에러 없이 빈 문자열만 읽어 아무 일도 하지 않는다. timeout 단위도 밀리초가 아니라 초다. 자세한 내용은 [훅 입력 계약과 조용한 죽음](/wiki/harness-engineering/claude-code-hook-input-contract-silent-death).
 
 ### Compound 리마인더 (PostToolUse)
 
@@ -262,12 +264,14 @@ push 후 자동 리마인더:
     "matcher": "Bash",
     "hooks": [{
       "type": "command",
-      "command": "if echo \"$CLAUDE_TOOL_INPUT\" | python3 -c \"import sys,json; print(json.load(sys.stdin).get('command',''))\" 2>/dev/null | grep -qE 'git push'; then echo '/compound 실행하세요'; fi",
-      "timeout": 3000
+      "command": "if python3 -c \"import sys,json; print(json.load(sys.stdin).get('tool_input',{}).get('command',''))\" 2>/dev/null | grep -qE 'git push'; then echo '{\"hookSpecificOutput\":{\"hookEventName\":\"PostToolUse\",\"additionalContext\":\"/compound 실행하세요\"}}'; fi",
+      "timeout": 3
     }]
   }]
 }
 ```
+
+> **2026-12-02 정정:** 훅 입력은 `CLAUDE_TOOL_INPUT` 환경변수가 아니라 **stdin JSON** 이고 필드는 `tool_input` 아래에 있다. 옛 예시는 에러 없이 빈 문자열만 읽어 아무 일도 하지 않는다. timeout 단위도 밀리초가 아니라 초다. 자세한 내용은 [훅 입력 계약과 조용한 죽음](/wiki/harness-engineering/claude-code-hook-input-contract-silent-death).
 
 ### 보호 파일 가드 (PreToolUse)
 

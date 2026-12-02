@@ -1,0 +1,243 @@
+---
+title: "Claude Code 훅 입력 계약 — 에러 없이 몇 달간 죽어 있던 훅 4종 부검"
+description: "훅 입력은 stdin JSON의 tool_input이고 timeout은 초 단위다 — 옛 스키마를 읽던 훅이 아무 경고 없이 no-op가 되는 메커니즘과 살아있음 검증법"
+category: harness-engineering
+date: '2026-12-02'
+tags:
+  - claude-code
+  - hooks
+  - silent-failure
+  - harness-engineering
+  - code-reading
+confidence: 4
+status: complete
+generated_by: "claude"
+last_verified: '2026-12-02'
+applicable_to:
+  - any
+connections:
+  - harness-engineering/claude-code-production-hooks
+  - harness-engineering/harness-journal-022-qa-gate-exit-code-trap
+  - harness-engineering/harness-journal-040-automation-teardown-silent-failure-audit
+  - harness-engineering/fixture-silent-failure-trap
+  - harness-engineering/git-guardrails-pretooluse-hook-no-verify-bypass
+  - harness-engineering/harness-journal-033-failure-trigger-recall-hook
+  - ios-ai/ios-ai-journal-014-memory-to-behavior-guard
+quiz:
+  - question: "Claude Code command 훅이 도구 인자(예: Bash 명령, 편집 파일 경로)를 받는 공식 경로는?"
+    choices:
+      - "CLAUDE_TOOL_INPUT 환경변수"
+      - "stdin으로 들어오는 JSON의 tool_input 필드"
+      - "훅 스크립트의 첫 번째 명령행 인자"
+      - "CLAUDE_PROJECT_DIR 아래 임시 파일"
+    answer: 1
+    explanation: "command 훅은 stdin JSON을 받고 도구 인자는 최상위 tool_input 객체에 들어 있다. 옛 환경변수를 읽으면 빈 문자열이 나오고, 대부분의 훅은 '해당 없음'으로 판단해 조용히 exit 0 한다."
+  - question: "settings.json에 \"timeout\": 300000 으로 적힌 훅의 실제 의미는?"
+    choices:
+      - "300초(5분)"
+      - "300밀리초"
+      - "300000초(약 83시간) — 사실상 무제한"
+      - "단위가 틀려 훅이 등록되지 않는다"
+    answer: 2
+    explanation: "timeout 단위는 초다. 밀리초라고 생각하고 적은 300000은 약 83시간이라 '5분 넘으면 끊긴다'는 안전장치가 사라진다. 에러가 나지 않으니 이것도 조용한 결함이다."
+  - question: "PostToolUse 훅이 에이전트에게 안내 문구를 확실히 전달하는 방법은?"
+    choices:
+      - "exit 0 하면서 stderr에 출력"
+      - "exit 0 하면서 일반 텍스트를 stdout에 출력"
+      - "hookSpecificOutput.additionalContext 를 담은 JSON을 stdout에 출력"
+      - "exit 1 로 종료"
+    answer: 2
+    explanation: "exit 0 훅의 stderr는 Claude가 보지 못하고, 일반 텍스트 stdout이 컨텍스트로 들어가는 건 SessionStart·UserPromptSubmit 등 일부 이벤트뿐이다. 도구 이벤트에서 비차단 안내를 하려면 additionalContext JSON을 쓴다. 꼭 고쳐야 하는 문제면 exit 2 + stderr."
+---
+
+## 한 줄 요약
+
+> 훅은 **틀려도 에러가 안 난다.** 입력 필드를 못 찾으면 "해당 없음"으로 판단해 exit 0 하고, 출력 채널이 틀리면 아무도 못 본다.
+> 이 저장소의 빌드 게이트·push 리마인더·JIT 검색 권장 훅은 2026-04부터 2026-12-02까지 **한 번도 동작하지 않았다.** 아무도 몰랐다.
+
+이 글은 우리 하네스(`.claude/settings.json`, `.claude/hooks/*.sh`)를 직접 읽고 쓴 부검 기록이다. 근거 커밋은 `8332b26`(2026-04-09, 옛 인라인 훅 도입)과 `809d310`(2026-12-02, 부활)이다. 공식 계약은 [Claude Code hooks 문서](https://code.claude.com/docs/en/hooks) 기준이다.
+
+---
+
+## 1. 계약 — 문서가 말하는 것
+
+| 항목 | 계약 | 틀렸을 때 증상 |
+|---|---|---|
+| 입력 | command 훅은 **stdin JSON**. 도구 인자는 최상위 `tool_input` (`.tool_input.command`, `.tool_input.file_path`) | 빈 문자열 → 조건 불일치 → exit 0 (침묵) |
+| timeout | **초** 단위. command 훅 기본 600초 | 밀리초로 착각하면 1000배 → 사실상 무제한 |
+| exit 0 | 성공. stdout JSON이면 필드 적용 | — |
+| exit 2 | 차단 가능한 이벤트에선 차단, 메시지는 stderr | — |
+| exit 1 등 | **비차단** 에러. 동작은 그대로 진행 | "막았다"고 믿지만 통과됨 |
+| exit 0 + stderr | **Claude는 보지 못한다** | 경고를 냈다고 믿지만 아무도 못 봄 |
+| 일반 텍스트 stdout | `SessionStart`·`UserPromptSubmit` 등에서만 컨텍스트로 들어감 | PostToolUse 안내문이 증발 |
+| 비차단 안내 | `hookSpecificOutput.additionalContext` JSON | — |
+| 환경변수 | `CLAUDE_PROJECT_DIR`(세션 시작 루트에 고정) 등. **`CLAUDE_TOOL_INPUT`은 문서에 없다** | — |
+
+이벤트별 exit 2 동작도 다르다. `PreToolUse`는 도구 호출을 막고, `PostToolUse`는 이미 실행된 뒤라 stderr를 Claude에게 보여주기만 하고, `SessionStart`는 사용자에게만 보여준다.
+
+---
+
+## 2. 부검 — 옛 인라인 훅은 어떻게 죽어 있었나
+
+`8332b26` 시점 `.claude/settings.json`의 커밋 게이트(발췌, 줄바꿈은 가독성용):
+
+```bash
+if echo "$CLAUDE_TOOL_INPUT" | python3 -c "...print(d.get('command',''))" 2>/dev/null \
+   | grep -qE 'git commit'; then
+  cd "$CLAUDE_PROJECT_DIR" && npm run build 2>&1 | grep -E 'error|Error|✓|✅' | tail -5
+  if [ $? -ne 0 ]; then echo '❌ QA_GATE FAILED' >&2; exit 2; fi
+  echo '✅ QA_GATE PASSED'
+fi
+```
+
+여기에 `"timeout": 300000`이 붙어 있었다. 죽음은 **세 겹**이었다.
+
+```mermaid
+flowchart TD
+    A["git commit 실행"] --> B["훅: echo CLAUDE_TOOL_INPUT"]
+    B --> C{"환경변수 존재?"}
+    C -->|"없음 · 빈 문자열"| D["json.load 실패 · 2>/dev/null 로 삼킴"]
+    D --> E["grep 불일치 · if 건너뜀"]
+    E --> F["exit 0 · 커밋 통과"]
+    C -->|"가정상 있음"| G["npm run build | grep | tail"]
+    G --> H["$? = tail 의 종료코드 = 0"]
+    H --> I["빌드가 깨져도 PASSED"]
+```
+
+1. **입력 경로 오류** — `CLAUDE_TOOL_INPUT`은 비어 있다. `json.load`가 예외를 던지지만 `2>/dev/null`이 삼키고, `grep`은 빈 입력에서 불일치 → `if` 블록 자체가 실행되지 않는다. **가장 치명적인 점: 이 상태가 "커밋 메시지가 git commit이 아닌 경우"와 구분되지 않는다.**
+2. **파이프라인 종료코드** — 설령 발동했어도 `$?`는 마지막 명령 `tail`의 종료코드라 항상 0이다. 이 함정은 [Journal 022](/wiki/harness-engineering/harness-journal-022-qa-gate-exit-code-trap)에서 한 번 박제했는데 인라인 훅에는 반영되지 않았다.
+3. **timeout 단위** — 300000초 ≈ 83시간. "빌드 5분 상한"의 의도가 사라졌다.
+
+같은 패턴의 push 리마인더는 추가로 **출력 채널**도 틀렸다. PostToolUse에서 `echo '📦 COMPOUND: ...'`로 일반 텍스트를 찍었는데, 이 이벤트의 일반 stdout은 에이전트 컨텍스트로 들어가지 않는다. JIT 검색 권장 훅은 exit 0 + stderr로 경고했기 때문에, 입력을 제대로 읽었더라도 Claude는 그 경고를 볼 수 없었다.
+
+### 왜 몇 달간 아무도 몰랐나
+
+| 신호 | 기대 | 실제 |
+|---|---|---|
+| 훅 에러 알림 | 스키마가 틀리면 뜰 것 | exit 0이라 안 뜸 |
+| 빌드 실패 커밋 | 게이트가 막을 것 | 빌드가 깨진 커밋이 없어서 시험되지 않음 |
+| push 리마인더 | 매 push마다 보일 것 | "안 보임"은 이상 징후로 인지되지 않음 |
+
+**부재(absence)는 알림을 만들지 않는다.** 경고가 안 뜨는 것과 경고할 일이 없는 것은 관찰상 동일하다. [자동화 철거 감사](/wiki/harness-engineering/harness-journal-040-automation-teardown-silent-failure-audit)·[fixture 침묵 함정](/wiki/harness-engineering/fixture-silent-failure-trap)과 같은 계열이다.
+
+---
+
+## 3. 부활 — `809d310`의 구조
+
+인라인 JSON 한 줄짜리 훅을 전부 `.claude/hooks/*.sh` 스크립트로 빼고, 입력 파싱을 공용 헬퍼 하나로 모았다.
+
+### 3-1. 공용 헬퍼 `lib-hook-input.sh`
+
+```bash
+hook_read_input() {
+  if [ -t 0 ]; then
+    HOOK_INPUT="${CLAUDE_TOOL_INPUT:-}"      # 터미널에서 수동 실행할 때만 fallback
+  else
+    HOOK_INPUT="$(cat)"                      # 정상 경로: stdin JSON
+    [ -z "$HOOK_INPUT" ] && HOOK_INPUT="${CLAUDE_TOOL_INPUT:-}"
+  fi
+  export HOOK_INPUT
+}
+
+hook_field() {   # tool_input 아래 필드 하나 (없으면 최상위에서 찾음)
+  printf '%s' "$HOOK_INPUT" | python3 -c "
+import sys, json
+d = json.load(sys.stdin); d = d.get('tool_input', d); print(d.get(sys.argv[1], ''))
+" "$1" 2>/dev/null
+}
+```
+
+포인트는 세 가지다.
+
+- **stdin은 한 번만 읽힌다.** 여러 필드가 필요하면 `hook_read_input`을 먼저 한 번 호출하고 변수에서 꺼낸다.
+- **스키마 지식이 한 곳에만 있다.** 다음에 계약이 바뀌어도 고칠 곳은 이 파일 하나다. 옛 구조에선 인라인 훅 3개가 같은 오류를 복제하고 있었다.
+- 환경변수 fallback은 **수동 디버깅용**이다(`CLAUDE_TOOL_INPUT='{"command":"git commit"}' bash hook.sh`). 정상 경로가 아니다.
+
+### 3-2. 훅별 before → after
+
+| 훅 | 이벤트 | before | after |
+|---|---|---|---|
+| `commit-build-gate.sh` | PreToolUse(Bash) | 환경변수 + `$?`=tail + timeout 300000 | stdin, 빌드 로그를 `mktemp` 파일로 받아 **`npm run build` 자체의 종료코드**로 판정, 실패 시 exit 2, timeout 300(초) |
+| `tsc-on-ts-edit.sh` | PostToolUse(Edit\|Write) | md·json까지 모든 편집마다 전체 `tsc` | `.ts`/`.tsx`일 때만, 편집 파일이 속한 worktree에서 실행, 에러면 exit 2 |
+| `push-compound-reminder.sh` | PostToolUse(Bash) | 환경변수 + 일반 stdout | stdin + `additionalContext` JSON |
+| `jit-search-first.sh` | PreToolUse(Read) | 환경변수 + exit 0 stderr | stdin + `additionalContext` JSON, 색인이 없으면 침묵 |
+| `session-start.sh` | SessionStart | 전부 stderr | stdout (이 이벤트는 stdout이 컨텍스트) |
+
+빌드 게이트 핵심부:
+
+```bash
+LOG=$(mktemp -t ai-study-build)
+if ! npm run build > "$LOG" 2>&1; then
+  echo "❌ QA_GATE FAILED: npm run build 실패 — 커밋 차단 ($TARGET)" >&2
+  grep -E 'error|Error|Failed' "$LOG" | head -15 >&2
+  exit 2
+fi
+```
+
+파이프를 없애고 파일로 받았기 때문에 `if !`가 보는 종료코드는 빌드 자신의 것이다.
+
+### 3-3. 파생 개선 두 가지
+
+- **worktree 인식.** `CLAUDE_PROJECT_DIR`은 세션을 시작한 루트에 고정된다. worktree(`/tmp/ai-study-*`)에서 커밋하면 엉뚱한 트리를 빌드한다. 빌드 게이트는 `git -C <dir> commit`에서 대상 디렉터리를 뽑고, tsc 훅은 `git -C "$(dirname "$FILE")" rev-parse --show-toplevel`로 편집 파일의 체크아웃을 찾는다.
+- **오탐 줄이기.** push 리마인더는 명령 시작 위치의 `git push`만 잡는다: `(^|[;&|][[:space:]]*)git(...-C <dir>)?[[:space:]]+push`. 문자열 안에 `git push` 글자가 든 `python3 -c`나 `echo`에는 반응하지 않는다.
+
+---
+
+## 4. 살아있음 검증 — 일부러 실패시키기
+
+훅을 고친 뒤 "에러가 안 나니 됐다"고 판단하면 같은 함정에 다시 빠진다. **훅이 반응해야 하는 입력을 일부러 만들어** 차단이 실제로 일어나는지 본다.
+
+```bash
+# ① 입력 파싱 단위 시험 — 터미널에서 stdin 으로 흉내
+echo '{"tool_input":{"command":"git commit -m x"}}' \
+  | bash .claude/hooks/commit-build-gate.sh; echo "exit=$?"
+
+# ② 가짜 npm 으로 빌드 실패를 주입 → exit 2 가 나와야 정상
+mkdir -p "$TMPDIR/fakebin" && printf '#!/bin/sh\nexit 1\n' > "$TMPDIR/fakebin/npm" \
+  && chmod +x "$TMPDIR/fakebin/npm"
+echo '{"tool_input":{"command":"git commit -m x"}}' \
+  | PATH="$TMPDIR/fakebin:$PATH" bash .claude/hooks/commit-build-gate.sh; echo "exit=$?"
+
+# ③ 실제 타입 에러를 심은 .ts 파일로 tsc 훅이 exit 2 를 내는지
+```
+
+2026-12-02 부활 작업에서 ②(가짜 npm)와 ③(실제 타입 에러) 모두 exit 2가 나오는 것을 확인한 뒤 커밋했다. **음성 대조군(안 막아야 할 입력이 통과하는지)도 같이 본다.** `git status` 같은 명령은 즉시 exit 0, 문서만 staged된 커밋은 빌드를 생략해야 한다.
+
+---
+
+## 5. 훅 작성 체크리스트
+
+| # | 체크 | 이유 |
+|---|---|---|
+| 1 | 입력은 stdin JSON, 필드는 `.tool_input.*` | 옛 환경변수는 빈 문자열 → 침묵 |
+| 2 | stdin은 한 번만 읽고 변수에 저장 | 두 번째 `cat`은 빈 값 |
+| 3 | 파싱 실패와 "해당 없음"을 구분할 수단을 둔다 (수동 시험, 디버그 로그) | 둘 다 exit 0이면 관찰상 같음 |
+| 4 | 차단은 **exit 2 + stderr**. exit 1은 비차단 | 정책 훅이 exit 1이면 그냥 통과 |
+| 5 | 판정 대상 명령의 종료코드를 직접 받는다 (파이프 끝 `$?` 금지) | `tail`/`grep`의 종료코드를 보게 됨 |
+| 6 | timeout은 **초** | 1000배 실수 |
+| 7 | 비차단 안내는 이벤트에 맞는 채널: SessionStart는 stdout, 도구 이벤트는 `additionalContext` JSON | exit 0 stderr는 Claude가 못 봄 |
+| 8 | worktree에선 `CLAUDE_PROJECT_DIR` 대신 입력의 경로·`cwd`에서 루트를 구한다 | 세션 루트에 고정됨 |
+| 9 | 성공은 조용히, 실패만 표면화 | 컨텍스트 오염 방지 (`.claude/rules/harness-meta.md`) |
+| 10 | 고친 뒤 **일부러 실패시켜** exit 2를 눈으로 확인 | "에러 없음" ≠ "동작함" |
+| 11 | 스키마 지식은 공용 헬퍼 한 곳에 | 다음 계약 변경 때 수정 지점 1개 |
+
+---
+
+## 6. 위키에 남아 있던 같은 오류
+
+이 부검 중 위키 자체에도 옛 스키마 예시가 남아 있는 것을 확인해 같은 날 정정했다. 복사해서 쓰면 똑같이 조용히 죽는 예시들이었다.
+
+- [Claude Code 네이티브 기능 마이그레이션 가이드](/wiki/harness-engineering/claude-code-native-features-migration-guide) — QA 게이트(환경변수 + `$?`=tail + timeout 60000), Compound 리마인더(일반 stdout)
+- [AI Agent Start Here](/wiki/harness-engineering/ai-agent-start-here) — SwiftLint PostToolUse 예시(`jq -r '.file_path'`가 `tool_input` 아래를 안 봄)
+- [iOS 하네스 셋업](/wiki/ios-ai/ios-harness-setup-xcodebuildmcp) — SwiftFormat·.pbxproj 가드 예시 2건
+
+반면 [iOS AI Journal 014](/wiki/ios-ai/ios-ai-journal-014-memory-to-behavior-guard)는 이미 "stdin 우선 + 환경변수 fallback" 패턴으로 이 문제를 먼저 겪고 기록해 두었다. **한 프로젝트에서 얻은 교훈이 다른 프로젝트의 인라인 훅으로 전파되지 않았다**는 점이 이번 사건의 진짜 뿌리다. 공용 헬퍼로 모은 것은 그 전파 실패를 구조로 막으려는 조치다.
+
+---
+
+## 관련 글
+
+- [Claude Code 프로덕션 훅 튜토리얼](/wiki/harness-engineering/claude-code-production-hooks)
+- [Journal 022 — QA 게이트 종료코드 함정](/wiki/harness-engineering/harness-journal-022-qa-gate-exit-code-trap)
+- [git 가드레일 — PreToolUse 훅과 --no-verify 우회](/wiki/harness-engineering/git-guardrails-pretooluse-hook-no-verify-bypass)
+- [Journal 033 — 실패 트리거 리콜 훅](/wiki/harness-engineering/harness-journal-033-failure-trigger-recall-hook)

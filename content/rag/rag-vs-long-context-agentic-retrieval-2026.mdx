@@ -1,15 +1,23 @@
 ---
-title: "RAG vs 롱컨텍스트, 그리고 에이전틱 RAG — 2026 의사결정 가이드"
+title: 'RAG vs 롱컨텍스트, 그리고 에이전틱 RAG — 2026 의사결정 가이드'
 category: rag
-date: "2026-12-02"
-tags: [rag, long-context, agentic-rag, reranking, prompt-caching, retrieval, context-engineering]
+date: '2026-12-02'
+tags:
+  - rag
+  - long-context
+  - agentic-rag
+  - reranking
+  - prompt-caching
+  - retrieval
+  - context-engineering
 confidence: 3
 type: entry
 status: complete
-generated_by: "claude"
-last_verified: "2026-12-02"
-applicable_to: ["any"]
-description: "검색으로 범위를 좁히고 롱컨텍스트로 추론하는 하이브리드를 기본값으로 두고, 에이전틱 루프는 비용을 따져 고르는 의사결정 가이드"
+generated_by: claude
+last_verified: '2026-12-02'
+applicable_to:
+  - any
+description: '검색으로 범위를 좁히고 롱컨텍스트로 추론하는 하이브리드를 기본값으로 두고, 에이전틱 루프는 비용을 따져 고르는 의사결정 가이드'
 connections:
   - rag/rag-overview
   - rag/contextual-retrieval-chunk-context-prepending
@@ -17,31 +25,38 @@ connections:
   - context-engineering/context-scaling-3-layer-architecture
   - context-engineering/karpathy-llm-wiki-pattern-compilation-over-retrieval
   - harness-engineering/harness-journal-025-jit-retrieval-poc-phase1
+  - rag/local-embedding-jit-search-implementation-walkthrough
 quiz:
-  - question: "하이브리드 패턴에서 1차 검색기를 튜닝할 때 권장되는 방향은?"
+  - question: 하이브리드 패턴에서 1차 검색기를 튜닝할 때 권장되는 방향은?
     choices:
-      - "top-1 정밀도를 최대화한다"
-      - "재현율(recall) 위주로 넓게 가져오고 최종 선별은 모델이나 리랭커에 맡긴다"
-      - "검색 결과를 최대 1개로 제한한다"
-      - "검색을 생략하고 전체 문서를 항상 넣는다"
+      - top-1 정밀도를 최대화한다
+      - 재현율(recall) 위주로 넓게 가져오고 최종 선별은 모델이나 리랭커에 맡긴다
+      - 검색 결과를 최대 1개로 제한한다
+      - 검색을 생략하고 전체 문서를 항상 넣는다
     answer: 1
-    explanation: "하이브리드에서 검색기의 역할은 범위를 좁히는 것이다. 정답 근거를 놓치면 뒤에서 복구할 수 없으므로 재현율을 우선하고, 정밀도는 리랭커와 롱컨텍스트 추론이 담당한다."
-  - question: "에이전틱 RAG 루프(검색 → 충분한가 판단 → 재작성 → 재검색)의 대표적 위험으로 가장 거리가 먼 것은?"
+    explanation: >-
+      하이브리드에서 검색기의 역할은 범위를 좁히는 것이다. 정답 근거를 놓치면 뒤에서 복구할 수 없으므로 재현율을 우선하고, 정밀도는
+      리랭커와 롱컨텍스트 추론이 담당한다.
+  - question: 에이전틱 RAG 루프(검색 → 충분한가 판단 → 재작성 → 재검색)의 대표적 위험으로 가장 거리가 먼 것은?
     choices:
-      - "LLM 호출 횟수 증가로 인한 비용·지연 증가"
-      - "충분성 판단이 계속 실패해 루프가 끝나지 않는 현상"
-      - "단계가 쌓이며 잘못된 중간 결론이 누적되는 현상"
-      - "인덱스 크기가 자동으로 줄어드는 현상"
+      - LLM 호출 횟수 증가로 인한 비용·지연 증가
+      - 충분성 판단이 계속 실패해 루프가 끝나지 않는 현상
+      - 단계가 쌓이며 잘못된 중간 결론이 누적되는 현상
+      - 인덱스 크기가 자동으로 줄어드는 현상
     answer: 3
-    explanation: "에이전틱 루프는 호출 수만큼 비용과 지연이 늘고, 종료 조건이 없으면 루핑하며, 오류가 단계마다 누적될 수 있다. 인덱스 크기와는 관계가 없다."
-  - question: "사용자별·세션별로 바뀌는 데이터를 다룰 때 롱컨텍스트보다 RAG가 유리한 이유로 실무 블로그가 드는 것은?"
+    explanation: >-
+      에이전틱 루프는 호출 수만큼 비용과 지연이 늘고, 종료 조건이 없으면 루핑하며, 오류가 단계마다 누적될 수 있다. 인덱스 크기와는
+      관계가 없다.
+  - question: 사용자별·세션별로 바뀌는 데이터를 다룰 때 롱컨텍스트보다 RAG가 유리한 이유로 실무 블로그가 드는 것은?
     choices:
-      - "RAG는 환각을 완전히 없애기 때문"
-      - "프리픽스가 매번 달라져 프롬프트 캐싱이 깨지기 때문"
-      - "롱컨텍스트 모델은 사용자별 데이터를 읽을 수 없기 때문"
-      - "RAG는 임베딩이 필요 없기 때문"
+      - RAG는 환각을 완전히 없애기 때문
+      - 프리픽스가 매번 달라져 프롬프트 캐싱이 깨지기 때문
+      - 롱컨텍스트 모델은 사용자별 데이터를 읽을 수 없기 때문
+      - RAG는 임베딩이 필요 없기 때문
     answer: 1
-    explanation: "롱컨텍스트의 비용을 감당 가능하게 만드는 핵심이 캐싱인데, 캐싱은 바이트 단위로 동일한 프리픽스가 있어야 적중한다. 데이터가 사용자마다 다르면 이 전제가 무너진다."
+    explanation: >-
+      롱컨텍스트의 비용을 감당 가능하게 만드는 핵심이 캐싱인데, 캐싱은 바이트 단위로 동일한 프리픽스가 있어야 적중한다. 데이터가
+      사용자마다 다르면 이 전제가 무너진다.
 ---
 
 ## 들어가며

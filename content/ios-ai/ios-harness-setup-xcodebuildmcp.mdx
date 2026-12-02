@@ -16,7 +16,7 @@ tags:
   - mcp
   - xcode
 confidence: 3
-last_verified: '2026-05-02'
+last_verified: '2026-12-02'
 applicable_to:
   - any
 connections:
@@ -1048,11 +1048,13 @@ SwiftLint가 **규칙 위반 감지**(exit 2 차단)라면, SwiftFormat은 **자
     "matcher": "Edit|Write",
     "hooks": [{
       "type": "command",
-      "command": "FP=$(echo \"$CLAUDE_TOOL_INPUT\" | python3 -c \"import sys,json; print(json.load(sys.stdin).get('file_path',''))\" 2>/dev/null); if echo \"$FP\" | grep -qE '\\.swift$'; then swiftformat \"$FP\" --quiet 2>/dev/null; fi"
+      "command": "FP=$(python3 -c \"import sys,json; print(json.load(sys.stdin).get('tool_input',{}).get('file_path',''))\" 2>/dev/null); if echo \"$FP\" | grep -qE '\\.swift$'; then swiftformat \"$FP\" --quiet 2>/dev/null; fi"
     }]
   }]
 }
 ```
+
+> **2026-12-02 정정:** 훅 입력은 `CLAUDE_TOOL_INPUT` 환경변수가 아니라 **stdin JSON** 이고 필드는 `tool_input` 아래에 있다. 옛 예시는 에러 없이 빈 문자열만 읽어 아무 일도 하지 않는다. timeout 단위도 밀리초가 아니라 초다. 자세한 내용은 [훅 입력 계약과 조용한 죽음](/wiki/harness-engineering/claude-code-hook-input-contract-silent-death).
 
 **SwiftLint → error 차단 + warning 표시, SwiftFormat → 자동 정리.** 둘 다 PostToolUse에 걸되, SwiftFormat이 먼저 실행(정리 후 린트).
 
@@ -1068,11 +1070,13 @@ SwiftLint가 **규칙 위반 감지**(exit 2 차단)라면, SwiftFormat은 **자
     "matcher": "Edit|Write",
     "hooks": [{
       "type": "command",
-      "command": "FP=$(echo \"$CLAUDE_TOOL_INPUT\" | python3 -c \"import sys,json; print(json.load(sys.stdin).get('file_path',''))\" 2>/dev/null); if echo \"$FP\" | grep -qE '\\.(pbxproj|xcworkspace|xib|storyboard)$|xcodeproj/|xcworkspace/'; then echo '❌ BLOCKED: Xcode 프로젝트 파일 수정 금지' >&2; exit 2; fi"
+      "command": "FP=$(python3 -c \"import sys,json; print(json.load(sys.stdin).get('tool_input',{}).get('file_path',''))\" 2>/dev/null); if echo \"$FP\" | grep -qE '\\.(pbxproj|xcworkspace|xib|storyboard)$|xcodeproj/|xcworkspace/'; then echo '❌ BLOCKED: Xcode 프로젝트 파일 수정 금지' >&2; exit 2; fi"
     }]
   }]
 }
 ```
+
+> **2026-12-02 정정:** 훅 입력은 `CLAUDE_TOOL_INPUT` 환경변수가 아니라 **stdin JSON** 이고 필드는 `tool_input` 아래에 있다. 옛 예시는 에러 없이 빈 문자열만 읽어 아무 일도 하지 않는다. timeout 단위도 밀리초가 아니라 초다. 자세한 내용은 [훅 입력 계약과 조용한 죽음](/wiki/harness-engineering/claude-code-hook-input-contract-silent-death).
 
 **exit 2 사용 필수** — exit 1은 비차단이므로 파일이 그대로 수정됨!
 

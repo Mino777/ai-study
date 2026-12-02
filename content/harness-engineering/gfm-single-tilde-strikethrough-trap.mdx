@@ -1,7 +1,7 @@
 ---
-title: "GFM 단일 물결표 함정 — 범위 표기 두 개가 취소선이 된다"
+title: GFM 단일 물결표 함정 — 범위 표기 두 개가 취소선이 된다
 category: harness-engineering
-date: "2026-10-14"
+date: '2026-10-14'
 tags:
   - mdx
   - markdown
@@ -12,40 +12,53 @@ tags:
 confidence: 5
 type: entry
 status: complete
-generated_by: "claude"
-last_verified: "2026-10-14"
-applicable_to: ["any"]
-description: "remark-gfm 기본값은 물결표 하나도 취소선으로 인식해서, 같은 문단에 범위 표기가 두 번 나오면 그 사이가 지워진 글자로 렌더된다. 빌드는 통과한다. 위키 20개 글 23곳에서 실측했고 singleTilde 옵션 한 줄로 막았다."
+generated_by: claude
+last_verified: '2026-10-14'
+applicable_to:
+  - any
+description: >-
+  remark-gfm 기본값은 물결표 하나도 취소선으로 인식해서, 같은 문단에 범위 표기가 두 번 나오면 그 사이가 지워진 글자로 렌더된다.
+  빌드는 통과한다. 위키 20개 글 23곳에서 실측했고 singleTilde 옵션 한 줄로 막았다.
 connections:
-  - harness-engineering/harness-journal-040-automation-teardown-silent-failure-audit
+  - >-
+    harness-engineering/harness-journal-040-automation-teardown-silent-failure-audit
   - harness-engineering/shell-pipe-exit-code-trap
   - harness-engineering/fixture-silent-failure-trap
   - harness-engineering/wiki-quality-audit-methodology
+  - frontend-ai/ai-study-content-pipeline-flow-map
 quiz:
-  - question: "remark-gfm 기본 설정에서 아래 한 줄은 어떻게 렌더되나? Harness (000~039) + iOS (000~029)"
+  - question: remark-gfm 기본 설정에서 아래 한 줄은 어떻게 렌더되나? Harness (000~039) + iOS (000~029)
     choices:
-      - "그대로 표시된다"
-      - "빌드 에러가 난다"
-      - "첫 번째 물결표부터 두 번째 물결표 사이 039) + iOS (000 이 취소선이 된다"
-      - "물결표만 사라진다"
+      - 그대로 표시된다
+      - 빌드 에러가 난다
+      - 첫 번째 물결표부터 두 번째 물결표 사이 039) + iOS (000 이 취소선이 된다
+      - 물결표만 사라진다
     answer: 2
-    explanation: "GFM 확장은 물결표 하나짜리도 취소선 구분자로 받는다(singleTilde 기본값 true). 여는 물결표와 닫는 물결표가 짝지어지면 그 사이가 <del> 로 감싸진다. 에러가 아니라서 빌드·검증을 모두 통과한다."
-  - question: "다음 중 기본 설정에서도 취소선이 생기지 않는 경우는?"
+    explanation: >-
+      GFM 확장은 물결표 하나짜리도 취소선 구분자로 받는다(singleTilde 기본값 true). 여는 물결표와 닫는 물결표가
+      짝지어지면 그 사이가 <del> 로 감싸진다. 에러가 아니라서 빌드·검증을 모두 통과한다.
+  - question: 다음 중 기본 설정에서도 취소선이 생기지 않는 경우는?
     choices:
-      - "같은 줄에 1~3, 5~7"
-      - "줄바꿈을 사이에 둔 같은 문단의 1~3 과 5~7"
-      - "물결표가 하나뿐인 3~5분"
-      - "표 한 셀 안의 000~039 + 000~029"
+      - '같은 줄에 1~3, 5~7'
+      - 줄바꿈을 사이에 둔 같은 문단의 1~3 과 5~7
+      - 물결표가 하나뿐인 3~5분
+      - 표 한 셀 안의 000~039 + 000~029
     answer: 2
-    explanation: "짝이 될 닫는 물결표가 없으면 취소선이 아니다. 반대로 같은 문단이면 줄이 바뀌어도 짝이 맺어지고, 표의 한 셀 안도 하나의 인라인 영역이라 똑같이 깨진다. 셀이 다르면 경계를 넘지 않는다."
-  - question: "글 20개를 하나씩 고치는 대신 렌더러 옵션 singleTilde: false 로 해결한 이유로 가장 적절한 것은?"
+    explanation: >-
+      짝이 될 닫는 물결표가 없으면 취소선이 아니다. 반대로 같은 문단이면 줄이 바뀌어도 짝이 맺어지고, 표의 한 셀 안도 하나의 인라인
+      영역이라 똑같이 깨진다. 셀이 다르면 경계를 넘지 않는다.
+  - question: '글 20개를 하나씩 고치는 대신 렌더러 옵션 singleTilde: false 로 해결한 이유로 가장 적절한 것은?'
     choices:
-      - "옵션 변경이 더 빠르기 때문에"
-      - "콘텐츠 수정은 이미 있는 23곳만 고칠 뿐이고 다음 글에서 다시 생긴다. 옵션은 원인 자체를 없애고, 정식 취소선 ~~x~~ 은 그대로 유지된다"
-      - "remark-gfm을 제거할 수 없어서"
-      - "en dash를 쓸 수 없어서"
+      - 옵션 변경이 더 빠르기 때문에
+      - >-
+        콘텐츠 수정은 이미 있는 23곳만 고칠 뿐이고 다음 글에서 다시 생긴다. 옵션은 원인 자체를 없애고, 정식 취소선 ~~x~~ 은
+        그대로 유지된다
+      - remark-gfm을 제거할 수 없어서
+      - en dash를 쓸 수 없어서
     answer: 1
-    explanation: "개별 수정은 증상 제거라 재발한다. 이 저장소는 실제로 하루 전에 한 글을 en dash로 고쳤지만, 같은 문제가 다른 20개 글에 이미 있었다. 원인 레벨에서 끄고 회귀 테스트로 잠그는 것이 패턴 패밀리 전체를 막는 방법이다."
+    explanation: >-
+      개별 수정은 증상 제거라 재발한다. 이 저장소는 실제로 하루 전에 한 글을 en dash로 고쳤지만, 같은 문제가 다른 20개 글에
+      이미 있었다. 원인 레벨에서 끄고 회귀 테스트로 잠그는 것이 패턴 패밀리 전체를 막는 방법이다.
 ---
 
 ## 증상

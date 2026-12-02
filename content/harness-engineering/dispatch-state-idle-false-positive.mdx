@@ -1,36 +1,54 @@
 ---
-title: "Dispatch State 추적 — 모니터링 idle 오탐 방지 패턴"
+title: Dispatch State 추적 — 모니터링 idle 오탐 방지 패턴
 category: harness-engineering
-date: "2026-04-21"
-tags: [dispatch-state, watch-workers, idle-detection, false-positive, monitoring, orchestrator, polling]
+date: '2026-04-21'
+tags:
+  - dispatch-state
+  - watch-workers
+  - idle-detection
+  - false-positive
+  - monitoring
+  - orchestrator
+  - polling
 confidence: 4
-last_verified: "2026-04-21"
-applicable_to: ["aidy", "any"]
+last_verified: '2026-04-21'
+applicable_to:
+  - aidy
+  - any
 connections:
-  - harness-engineering/aidy-journal-014-shared-memories-memory-tags-ai-chat-suggestions
+  - >-
+    harness-engineering/aidy-journal-014-shared-memories-memory-tags-ai-chat-suggestions
   - harness-engineering/bash-watcher-zero-token-polling
   - harness-engineering/orchestrator-fail-meta-verify-growth-axes
-  - harness-engineering/aidy-journal-009-stall-detection-3way-dispatch-feature-sprint
+  - >-
+    harness-engineering/aidy-journal-009-stall-detection-3way-dispatch-feature-sprint
+  - harness-engineering/claude-code-native-features-migration-guide
 status: complete
-description: "워커 모니터링 도구가 'dispatch 전 idle'과 '작업 완료 idle'을 구분하지 못해 오보를 내는 문제. dispatch 상태를 별도 추적하지 않는 모든 polling 기반 모니터에서 공통 발생. 패턴과 해결 방향 정리."
+description: >-
+  워커 모니터링 도구가 'dispatch 전 idle'과 '작업 완료 idle'을 구분하지 못해 오보를 내는 문제. dispatch 상태를
+  별도 추적하지 않는 모든 polling 기반 모니터에서 공통 발생. 패턴과 해결 방향 정리.
 type: entry
 quiz:
-  - question: "watch-workers 오탐이 발생하는 구조적 원인은?"
+  - question: watch-workers 오탐이 발생하는 구조적 원인은?
     choices:
-      - "tmux pane 읽기 권한 부족"
-      - "워커 프로세스가 응답하지 않아서"
-      - "모니터가 워커 상태(idle/working)만 보고, 해당 워커에게 작업이 dispatch됐는지 여부를 추적하지 않음"
-      - "폴링 간격이 너무 길어서"
+      - tmux pane 읽기 권한 부족
+      - 워커 프로세스가 응답하지 않아서
+      - '모니터가 워커 상태(idle/working)만 보고, 해당 워커에게 작업이 dispatch됐는지 여부를 추적하지 않음'
+      - 폴링 간격이 너무 길어서
     answer: 2
-    explanation: "idle 자체는 두 가지 의미를 가진다: (1) dispatch 전 대기, (2) 작업 완료 후 대기. 모니터가 dispatch 기록 없이 idle만 보면 두 상태를 구분 불가. 미dispatch 워커도 '완료'로 보고."
-  - question: "dispatch 상태 추적을 구현하는 가장 단순한 방법은?"
+    explanation: >-
+      idle 자체는 두 가지 의미를 가진다: (1) dispatch 전 대기, (2) 작업 완료 후 대기. 모니터가 dispatch 기록
+      없이 idle만 보면 두 상태를 구분 불가. 미dispatch 워커도 '완료'로 보고.
+  - question: dispatch 상태 추적을 구현하는 가장 단순한 방법은?
     choices:
-      - "워커에게 완료 시 특별 토큰을 출력하게 하기"
-      - "dispatch 시각을 파일/변수에 기록하고, idle 감지 시 'dispatch 후 최소 N초 이상인가'를 함께 확인"
-      - "폴링 간격을 1초로 줄이기"
-      - "워커마다 별도 모니터 프로세스 실행"
+      - 워커에게 완료 시 특별 토큰을 출력하게 하기
+      - 'dispatch 시각을 파일/변수에 기록하고, idle 감지 시 ''dispatch 후 최소 N초 이상인가''를 함께 확인'
+      - 폴링 간격을 1초로 줄이기
+      - 워커마다 별도 모니터 프로세스 실행
     answer: 1
-    explanation: "dispatch 시각 기록이 핵심. idle이 감지됐을 때 'dispatch 후 충분한 시간(예: 60초)이 지났는가'를 확인하면 dispatch 전 idle과 완료 idle을 구분 가능. 추가 변경 없이 기존 모니터 로직에 조건 하나만 추가."
+    explanation: >-
+      dispatch 시각 기록이 핵심. idle이 감지됐을 때 'dispatch 후 충분한 시간(예: 60초)이 지났는가'를 확인하면
+      dispatch 전 idle과 완료 idle을 구분 가능. 추가 변경 없이 기존 모니터 로직에 조건 하나만 추가.
 ---
 
 ## 문제 상황

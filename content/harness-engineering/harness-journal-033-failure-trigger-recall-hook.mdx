@@ -1,7 +1,7 @@
 ---
-title: "하네스 저널 033 — 막힘 자동 감지→과거 솔루션 자동 surface: PostToolUse recall 훅으로 박제-활용 갭 닫기"
+title: '하네스 저널 033 — 막힘 자동 감지→과거 솔루션 자동 surface: PostToolUse recall 훅으로 박제-활용 갭 닫기'
 category: harness-engineering
-date: "2026-06-03"
+date: '2026-06-03'
 tags:
   - hooks
   - recall
@@ -13,40 +13,51 @@ tags:
 confidence: 3
 type: entry
 status: complete
-generated_by: "claude"
-last_verified: "2026-06-03"
-applicable_to: ["any"]
-description: "지식을 박제만 하고 막힌 순간 안 꺼내쓰면 무용 — 에러·3회 반복이라는 결정적 트리거에서 PostToolUse 훅이 과거 솔루션을 강제 주입해 박제-활용 루프를 닫는다."
+generated_by: claude
+last_verified: '2026-06-03'
+applicable_to:
+  - any
+description: >-
+  지식을 박제만 하고 막힌 순간 안 꺼내쓰면 무용 — 에러·3회 반복이라는 결정적 트리거에서 PostToolUse 훅이 과거 솔루션을 강제
+  주입해 박제-활용 루프를 닫는다.
 connections:
-  - "harness-engineering/claude-code-production-hooks"
-  - "context-engineering/memory-unbounded-accumulation-jit-discovery-map"
-  - "harness-engineering/harness-journal-031-mcp-memory-auto-pr-pipeline"
-  - "harness-engineering/harness-journal-035-stall-reinject-and-fix-recurrence-escalation"
+  - harness-engineering/claude-code-production-hooks
+  - context-engineering/memory-unbounded-accumulation-jit-discovery-map
+  - harness-engineering/harness-journal-031-mcp-memory-auto-pr-pipeline
+  - >-
+    harness-engineering/harness-journal-035-stall-reinject-and-fix-recurrence-escalation
+  - harness-engineering/claude-code-hook-input-contract-silent-death
 quiz:
-  - question: "지식을 잘 박제했는데도 에이전트가 막힐 때 추측·재시도로 직행하는 근본 원인은?"
+  - question: 지식을 잘 박제했는데도 에이전트가 막힐 때 추측·재시도로 직행하는 근본 원인은?
     choices:
-      - "박제된 솔루션의 품질이 낮아서"
-      - "활용(꺼내쓰기)을 LLM 자율 판단에 맡겨서 결정적 순간에 깜빡함"
-      - "솔루션 파일 개수가 너무 적어서"
-      - "임베딩 검색 속도가 느려서"
+      - 박제된 솔루션의 품질이 낮아서
+      - 활용(꺼내쓰기)을 LLM 자율 판단에 맡겨서 결정적 순간에 깜빡함
+      - 솔루션 파일 개수가 너무 적어서
+      - 임베딩 검색 속도가 느려서
     answer: 1
-    explanation: "박제와 활용은 별개의 메커니즘이다. 검색을 호출할지 말지를 LLM 자율 판단에 맡기면 막힌 순간엔 오히려 검색을 건너뛴다. 트리거(에러/반복)에서 훅이 강제 주입해야 한다."
-  - question: "recall 훅에서 noise(과잉 주입)를 억제하는 3중 가드로 적절하지 않은 것은?"
+    explanation: >-
+      박제와 활용은 별개의 메커니즘이다. 검색을 호출할지 말지를 LLM 자율 판단에 맡기면 막힌 순간엔 오히려 검색을 건너뛴다.
+      트리거(에러/반복)에서 훅이 강제 주입해야 한다.
+  - question: recall 훅에서 noise(과잉 주입)를 억제하는 3중 가드로 적절하지 않은 것은?
     choices:
-      - "cooldown 파일로 동일 트리거 재주입 간격 제한"
-      - "검색 score 임계값 미만이면 주입 안 함"
-      - "키워드 추출 실패 시 early-exit"
-      - "주입 실패 시 exit code 1로 에이전트 흐름 차단"
+      - cooldown 파일로 동일 트리거 재주입 간격 제한
+      - 검색 score 임계값 미만이면 주입 안 함
+      - 키워드 추출 실패 시 early-exit
+      - 주입 실패 시 exit code 1로 에이전트 흐름 차단
     answer: 3
-    explanation: "recall은 비차단이어야 한다. 검색·주입이 실패해도 exit 0으로 흐름을 보존해야 한다. 주입 실패가 작업을 막으면 보조 장치가 메인 흐름을 인질로 잡는 셈이다."
-  - question: "recall 훅의 'split-brain' 함정이란?"
+    explanation: >-
+      recall은 비차단이어야 한다. 검색·주입이 실패해도 exit 0으로 흐름을 보존해야 한다. 주입 실패가 작업을 막으면 보조 장치가
+      메인 흐름을 인질로 잡는 셈이다.
+  - question: recall 훅의 'split-brain' 함정이란?
     choices:
-      - "두 개의 LLM이 동시에 같은 메모리에 쓰는 경쟁 상태"
-      - "솔루션을 쓰는 경로와 읽는(검색 인덱스) 경로의 루트가 달라 박제했는데 검색에 안 잡히는 것"
-      - "PostToolUse와 UserPromptSubmit 훅이 서로 다른 답을 주는 것"
-      - "메모리와 git log가 충돌하는 것"
+      - 두 개의 LLM이 동시에 같은 메모리에 쓰는 경쟁 상태
+      - 솔루션을 쓰는 경로와 읽는(검색 인덱스) 경로의 루트가 달라 박제했는데 검색에 안 잡히는 것
+      - PostToolUse와 UserPromptSubmit 훅이 서로 다른 답을 주는 것
+      - 메모리와 git log가 충돌하는 것
     answer: 1
-    explanation: "쓰기 루트와 읽기(인덱싱) 루트가 어긋나면 분명히 박제했는데 recall이 못 찾는다. 단일 source로 고정하고 인덱서가 그 경로만 바라보게 해야 한다."
+    explanation: >-
+      쓰기 루트와 읽기(인덱싱) 루트가 어긋나면 분명히 박제했는데 recall이 못 찾는다. 단일 source로 고정하고 인덱서가 그
+      경로만 바라보게 해야 한다.
 ---
 
 ## 박제는 되는데, 막히면 왜 안 꺼내쓰는가

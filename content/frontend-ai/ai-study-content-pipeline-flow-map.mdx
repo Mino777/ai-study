@@ -1,0 +1,279 @@
+---
+title: "MDX 한 파일의 여정 — ai-study 위키 콘텐츠 파이프라인 Flow Map"
+description: "이 위키의 MDX 파일 하나가 prebuild 검증·단일 매니페스트·RSC 렌더·클라이언트 그래프까지 가는 경로를 실제 코드로 따라가며, 각 함정이 빌드와 런타임 중 어디서 터지는지 정리한다."
+category: frontend-ai
+date: "2026-12-02"
+tags:
+  - nextjs
+  - mdx
+  - flow-map
+  - content-pipeline
+  - rsc
+  - mermaid
+  - code-reading
+confidence: 4
+status: complete
+type: entry
+generated_by: "claude"
+last_verified: "2026-12-02"
+applicable_to: ["any"]
+connections:
+  - frontend-ai/mdx-mermaid-shiki-coexistence
+  - harness-engineering/gfm-single-tilde-strikethrough-trap
+  - context-engineering/karpathy-llm-wiki-pattern-compilation-over-retrieval
+  - harness-engineering/ai-output-zod-validation-pattern
+  - harness-engineering/architect-flow-map-via-aidy-architect
+  - android-ai/android-flow-map-via-aidy-android
+quiz:
+  - question: "이 위키의 `npm run build` 경로에서 frontmatter를 실제로 검증하는 것은 무엇인가?"
+    choices:
+      - "src/lib/schema.ts의 zod frontmatterSchema"
+      - "generate-content-manifest.mjs의 손으로 쓴 validateFrontmatter (필수 5필드·카테고리·confidence)"
+      - "next-mdx-remote의 parseFrontmatter 옵션"
+      - "검증하지 않는다"
+    answer: 1
+    explanation: "zod 스키마는 admin API와 테스트에서만 쓰인다. 빌드 경로는 .mjs 안의 validateFrontmatter가 막고, quiz 형식은 빌드에서 검사하지 않는다."
+  - question: "존재하지 않는 slug를 connections에 넣으면 빌드는 어떻게 되는가?"
+    choices:
+      - "빌드가 exit 1로 실패한다"
+      - "해당 엔트리가 매니페스트에서 빠진다"
+      - "경고만 찍고, 그래프에 회색 placeholder 노드(confidence 0)와 엣지를 추가한다"
+      - "링크가 조용히 삭제된다"
+    answer: 2
+    explanation: "danglingConnections는 console.warn만 하고 '아직 작성되지 않은 엔트리' 노드를 만든다. 클릭은 confidence 0이라 무시된다."
+  - question: "Mermaid 문법 오류가 prebuild 검증을 빠져나갔다면 언제 드러나는가?"
+    choices:
+      - "next build의 RSC 컴파일 단계"
+      - "브라우저에서 MermaidRenderer가 mermaid.render()를 호출할 때, 빨간 'Mermaid 에러' 박스로"
+      - "Vercel 배포 단계"
+      - "드러나지 않는다"
+    answer: 1
+    explanation: "rehypeMermaid는 차트 텍스트를 script 태그에 담아 넘길 뿐 파싱하지 않는다. 실제 파싱은 클라이언트에서 일어나서 빌드는 통과하고 화면에서만 깨진다."
+---
+
+## 이 글의 범위
+
+이 위키(Next.js 16 App Router)의 `content/` 아래 MDX 파일 하나가 화면 네 곳에 도달하는 경로를 **실제 코드만** 따라간다. 네 곳은 홈 지식 그래프, 위키 엔트리 페이지, 대시보드의 스트릭과 히트맵, 그리고 검색 다이얼로그다. 2026-12-02 기준 `content/*/*.mdx`는 321개다.
+
+설계 의도를 추측해 덧붙이지 않는다. 함수명과 `파일:줄`이 근거다. 줄 번호는 이 날짜의 main 기준이다.
+
+## 큰 그림 한 장
+
+```mermaid
+flowchart LR
+    MDX["content/cat/slug.mdx"] --> VAL["validate-content.mjs\nJSX 함정·MDX 컴파일·Mermaid"]
+    VAL --> GEN["generate-content-manifest.mjs"]
+    GEN --> MAN["src/generated/content-manifest.json"]
+    GEN --> IDX["public/search-index.json"]
+    GEN --> WIX["wiki-index.md"]
+    MAN --> HOME["홈 KnowledgeGraph"]
+    MAN --> DASH["대시보드 스트릭·히트맵"]
+    MAN --> PAGE["위키 페이지 목록·연결"]
+    MDX --> PAGE
+    IDX --> SEARCH["SearchDialog lazy fetch"]
+```
+
+핵심은 **본문과 메타데이터가 다른 길로 간다**는 점이다. 메타데이터(frontmatter)는 빌드 직전에 JSON 한 개로 모인다. 본문은 페이지 렌더 시점에 원본 MDX 파일을 다시 읽어 컴파일한다.
+
+## 1단계 — prebuild: 두 스크립트가 순서대로 돈다
+
+`package.json`의 스크립트가 출발점이다.
+
+```json
+"prebuild": "node scripts/validate-content.mjs && node scripts/generate-content-manifest.mjs",
+"dev": "concurrently \"node scripts/watch-content.mjs\" \"next dev\"",
+```
+
+`npm run build`는 npm 규약상 `prebuild`를 먼저 실행한다. `&&`로 이어져 있어서 검증이 실패하면 매니페스트 생성도, `next build`도 돌지 않는다.
+
+개발 중에는 `watch-content.mjs`가 같은 생성 스크립트를 대신 돌린다. chokidar로 `content/`를 보고 `.mdx` 변경만 골라 500ms 디바운스 뒤 재생성한다(`scripts/watch-content.mjs:31-36`). 실패해도 워처는 죽지 않는다. `catch`가 비어 있고 에러 출력은 스크립트에 맡긴다(`:26-28`). 그래서 dev에서는 frontmatter가 깨져도 서버가 계속 돌고, 매니페스트만 갱신되지 않은 채 남는다.
+
+## 2단계 — validate-content.mjs: 본문 함정을 빌드 전에 막는다
+
+`main()`(`scripts/validate-content.mjs:176`)이 파일마다 하는 일은 네 가지다.
+
+1. **quiz 필드명 자동 교정** — `options:`를 `choices:`로 바꿔 파일에 다시 쓴다(`:189-197`). 다른 AI가 만든 글과의 호환용이다.
+2. **JSX 함정 탐지** — `detectJsxTraps`가 찾은 건 경고가 아니라 **에러로 승격**되어 빌드를 막는다(`:201-211`).
+3. **MDX 컴파일 시험** — `@mdx-js/mdx`의 `compile`을 실제로 돌린다(`:223`).
+4. **Mermaid 검증과 자동 수정** — `fixAndValidateMermaid`가 블록마다 돈다(`:246`). 고칠 수 있는 건 원본 파일을 고쳐 저장한다.
+
+4번에는 이 코드베이스가 한 번 크게 데인 흔적이 주석으로 남아 있다.
+
+```js
+// ⚠️ raw(frontmatter 포함) 기준으로 검색해야 슬라이싱 오프셋이 정확함.
+//    content(frontmatter 제거 후) 기준으로 검색하면 오프셋이 frontmatter 길이만큼
+//    어긋나서 파일이 손상됨 (apple-intelligence-api.mdx 손상 사례).
+```
+
+검증기가 **원본을 고쳐 쓰는 순간 그 자체가 위험 요소**가 된다는 기록이다. 에러가 하나라도 있으면 `process.exit(1)`(`:296`)로 끝나고, 뒤에 붙은 Wiki Lint(고아 엔트리 등)는 경고만 한다.
+
+## 3단계 — generate-content-manifest.mjs: 단일 매니페스트를 만든다
+
+### 3-1. 파싱과 검증 — zod가 아니다
+
+파일마다 `gray-matter`로 frontmatter와 본문을 나눈다(`scripts/generate-content-manifest.mjs:106-107`). slug는 `content/` 기준 상대 경로에서 확장자를 뗀 값이라 `카테고리/파일명` 형태가 된다(`:110`).
+
+검증은 **손으로 쓴 `validateFrontmatter`**(`:59-87`)가 한다.
+
+```js
+const REQUIRED_FIELDS = ["title", "category", "date", "tags", "description"];
+```
+
+필수 5필드, 카테고리 목록, confidence 1에서 5 사이 범위만 본다. 하나라도 틀리면 그 파일을 건너뛰고 `hasErrors`를 세운 뒤, 전체 루프가 끝나면 `process.exit(1)`(`:127-129`)이다. 한 파일의 오류가 **빌드 전체를 막는** 구조다.
+
+여기서 코드를 읽어야만 보이는 사실이 하나 있다. `src/lib/schema.ts:99`의 zod `frontmatterSchema`는 **빌드 경로에서 쓰이지 않는다.** 사용처를 찾으면 admin API 두 곳(`src/app/api/admin/entries/route.ts:27`, `[...slug]/route.ts:44`)과 테스트 하나뿐이다. 결과는 이렇다.
+
+| 항목 | 빌드(prebuild)에서 검사 | admin API에서 검사 |
+|---|---|---|
+| 필수 필드·카테고리·confidence | ✅ validateFrontmatter | ✅ zod |
+| quiz 형식(choices 2개 이상, answer 정수) | ❌ | ✅ zod |
+| `status`·`type` enum | ❌ (기본값만 채움) | ✅ zod |
+
+`.mjs`에서 `.ts`를 import할 수 없어서 생긴 이중화다. 카테고리 목록도 같은 이유로 세 곳에 복제되어 있다. 주석이 직접 경고한다(`:22-24`). 실제로 엔트리 페이지의 `CATEGORY_COLORS`(`src/app/wiki/[...slug]/page.tsx:17-28`)에는 13개 중 10개만 있어서, tokenomics·android-ai·backend-ai 연결 카드는 기본 accent 색으로 떨어진다. 수동 동기화가 이미 한 번 어긋난 흔적이다.
+
+### 3-2. 그래프 — draft 필터와 dangling 처리
+
+```js
+const nodes = entries
+  .filter((e) => e.frontmatter.status !== "draft" || process.env.NODE_ENV !== "production")
+```
+
+`status`가 없으면 `"draft"`로 채워지므로(`:120`), production 환경에서 매니페스트를 만들면 status 없는 글은 **그래프 노드에서 빠진다**(`:133-141`). 그 글을 가리키는 엣지는 dangling이 아니라 "필터됨"으로 조용히 스킵된다(`:152-153`). 현재 `status:` 줄이 없는 글은 5개다.
+
+존재하지 않는 slug를 가리키는 연결은 다르게 처리한다(`:160-180`).
+
+- `console.warn`만 하고 빌드는 통과한다.
+- 회색 placeholder 노드를 만든다. category는 `infrastructure`, confidence는 `0`, 설명은 "아직 작성되지 않은 엔트리"다.
+- 엣지도 그대로 추가한다.
+
+그래서 dangling은 **빌드가 아니라 그래프 화면에서** 회색 점으로 드러난다. 이 위키가 커밋 전 `/validate-mdx`와 `fix-one-way-connections.mjs`로 연결을 따로 점검하는 이유다.
+
+글이 하나도 없는 카테고리에는 `__empty__카테고리` 노드를 넣어 "Coming Soon"으로 보여 준다(`:199-210`).
+
+### 3-3. 스트릭과 히트맵 — 빌드 머신 시간대에 기대는 계산
+
+`dailyEntries`는 단순하다. frontmatter `date`별 개수 맵이다(`:260-264`). 대시보드 히트맵이 이걸 그린다.
+
+스트릭은 조금 미묘하다(`:213-257`). 오늘 자정을 **로컬 시간**으로 맞춘 뒤 `toISOString()`으로 **UTC 날짜 문자열**을 뽑는다.
+
+```js
+const today = new Date();
+today.setHours(0, 0, 0, 0);
+const todayStr = checkDate.toISOString().split("T")[0];
+```
+
+같은 코드를 시간대만 바꿔 직접 돌려 봤다.
+
+| TZ | 로컬 오늘 | 계산된 todayStr |
+|---|---|---|
+| UTC | 2026-12-02 | 2026-12-02 |
+| Asia/Seoul | 2026-12-02 | **2026-12-01** |
+
+한국 시간 자정은 UTC로 전날 15시라서 하루가 밀린다. fallback 경로인 `new Date(dates[0])` 다음 `setHours(0)`도 똑같이 하루 밀린다. 결과적으로 **한국 시간대 머신에서 빌드하면** "오늘 글은 있지만 어제 글이 없는" 날 현재 스트릭이 0으로 나올 수 있다. UTC로 도는 빌드 환경에서는 문제가 드러나지 않는다. 로컬 빌드 결과와 배포 결과가 다를 수 있다는 점만 알아 두면 된다.
+
+### 3-4. 산출물 세 개
+
+| 파일 | 내용 | 소비자 |
+|---|---|---|
+| `src/generated/content-manifest.json` | entries·graph·searchHits·streak·dailyEntries·stats | 서버 컴포넌트 전부 (`getManifest`) |
+| `public/search-index.json` | slug·title·category·description·tags, minified | `SearchDialog`가 열릴 때 fetch (`src/components/search-dialog.tsx:24`) |
+| `wiki-index.md` | 카테고리별 한 줄 요약, 80자 절단 | AI 에이전트 drill-down용 |
+
+검색 인덱스를 따로 뺀 이유는 주석에 있다. 예전에는 layout에서 SSR props로 넣었는데, 모든 페이지에 붙던 약 30KB gzipped를 없애려고 정적 파일로 분리했다(`:14-15`).
+
+`wiki-index.md`는 Karpathy의 LLM Wiki 패턴을 적용한 것이다. 사람이 아니라 **에이전트가 검색 전에 먼저 읽는 목차**다. 매니페스트 생성이 곧 "LLM이 읽을 컴파일 결과물" 생성이기도 하다.
+
+## 4단계 — 서버 렌더: 메타는 매니페스트, 본문은 원본
+
+엔트리 페이지는 `src/app/wiki/[...slug]/page.tsx` 하나다. catch-all이라 `카테고리/파일명` slug가 그대로 경로가 된다.
+
+```mermaid
+sequenceDiagram
+    participant B as next build
+    participant P as page.tsx
+    participant C as content.ts
+    participant M as compileMDX
+    B->>P: generateStaticParams
+    P->>C: getAllSlugs - manifest 읽기
+    B->>P: 각 slug 렌더
+    P->>C: getEntry - 원본 mdx 다시 읽기
+    P->>C: getManifest - 연결·이전 다음 계산
+    P->>M: 본문 컴파일 - remark gfm, rehypeMermaid, shiki
+    M-->>P: RSC 트리 또는 예외
+```
+
+- `generateStaticParams`(`:30-35`)가 매니페스트의 slug 전부를 정적 경로로 만든다.
+- `getEntry`(`src/lib/content.ts:19-31`)는 **원본 MDX를 다시 읽어** gray-matter로 나눈다. frontmatter를 `data as Frontmatter`로 단언만 할 뿐 검증하지 않는다.
+- 들어오는 연결(incoming)은 매니페스트 전체를 훑어 계산한다(`page.tsx:100-104`). 양방향 여부를 ↔·→·← 기호로 보여 주는 근거다.
+
+### 플러그인 순서가 곧 설계다
+
+```ts
+remarkPlugins,                       // remark-gfm, singleTilde: false
+rehypePlugins: [
+  rehypeMermaid as never,            // shiki보다 먼저
+  [rehypeShiki as never, { theme: "github-dark-default" }],
+],
+```
+
+- `src/lib/remark-plugins.ts:6` — `singleTilde: false`. 같은 문단에 범위 표기용 물결표가 두 번 나오면 그 사이가 취소선이 되던 문제를 **렌더 단계에서 근본 수정**한 것이다(2026-10-14). 정식 이중 물결표 취소선은 그대로 동작한다.
+- `src/lib/remark-mermaid.ts:22-59` — `rehypeMermaid`가 `language-mermaid` 코드 블록을 `div.mermaid-block` 안의 `script type="application/mermaid"`로 바꾼다. shiki보다 먼저 돌아야 Mermaid 텍스트가 구문 강조 HTML로 망가지지 않는다.
+
+### 컴파일 실패는 빌드를 깨지 않는다
+
+```tsx
+} catch {
+  content = (
+    <div className="... border-error ...">
+      <p className="text-error font-semibold">MDX 컴파일 에러</p>
+```
+
+`compileMDX` 예외는 페이지 안에서 잡혀(`page.tsx:157-166`) 빨간 박스와 원문으로 렌더된다. 이게 2단계가 컴파일을 **미리** 돌려 보는 이유다. 거기서 안 막으면 빌드는 초록불인데 배포된 페이지만 깨진다.
+
+## 5단계 — 클라이언트: 그래프와 Mermaid
+
+### 홈 지식 그래프
+
+`src/app/page.tsx`가 `manifest.graph.nodes`와 `edges`를 `KnowledgeGraph`에 넘긴다. 컴포넌트는 `react-force-graph-2d`를 `dynamic(..., { ssr: false })`로 불러온다(`src/components/knowledge-graph.tsx:10-11`). canvas와 d3 시뮬레이션은 서버에서 돌 수 없다.
+
+- 노드 크기: `4 + confidence * 1.2`, dangling(confidence 0)은 3(`:143-144`).
+- 클릭: confidence 0이면 무시하고, 아니면 `/wiki/slug`로 이동(`:114-117`). placeholder 노드가 404로 가지 않는 이유다.
+- 물리: `forceRadial(220)`, charge `distanceMax(220)`, `linkDistance` 110, 강도 -280(`:66-75`, `:271-274`).
+
+### Mermaid는 브라우저에서 처음 파싱된다
+
+`MermaidRenderer`가 마운트되면 `mermaid`를 동적 import하고, `mermaid-block` 안 script 텍스트를 `mermaid.render()`에 넘긴다(`src/components/mermaid-renderer.tsx:31-55`). 실패하면 "Mermaid 에러" 박스와 원문으로 대체한다. **서버 쪽 어디에서도 Mermaid를 실제로 파싱하지 않는다.** 2단계의 `fixAndValidateMermaid`가 유일한 사전 방어선이다.
+
+## 함정별 "어디서 터지나" 정리
+
+| 함정 | 막는 곳 | 빠져나가면 |
+|---|---|---|
+| 필수 필드 누락·잘못된 카테고리 | 3단계 validateFrontmatter | (빌드 실패) |
+| quiz 형식 오류 | 빌드에서 안 막음 | Quiz 컴포넌트 런타임 |
+| 본문 `{중괄호}`, `<숫자` 같은 JSX 함정 | 2단계 detectJsxTraps·compile | 페이지 안 "MDX 컴파일 에러" 박스 |
+| 단일 물결표 취소선 | 렌더 설정 `singleTilde: false` | — (근본 수정됨) |
+| Mermaid 따옴표·subgraph 공백 등 | 2단계 fixAndValidateMermaid (일부 자동 수정) | 브라우저 "Mermaid 에러" 박스 |
+| dangling connection | 막지 않음, 경고만 | 그래프의 회색 점 |
+| status 누락 | 막지 않음, draft로 간주 | production 매니페스트에서 노드 누락 |
+
+참고로 2단계 검증기는 `compile(content, { remarkPlugins: [remarkGfm] })`로 **기본 옵션 GFM**을 쓴다(`validate-content.mjs:223`). 렌더러의 `singleTilde: false`와 설정이 다르다. 지금은 물결표가 컴파일 실패를 일으키지 않아 문제가 없다. 하지만 "검증 환경과 실제 렌더 환경의 플러그인 설정을 맞춘다"는 원칙에서는 벗어나 있다.
+
+## 왜 빌드타임 단일 매니페스트인가
+
+코드에서 확인되는 이점만 적는다.
+
+1. **서버 컴포넌트가 디렉터리를 훑지 않는다.** 사이드바·대시보드·그래프·이전/다음 네비가 전부 `getManifest()` 한 번으로 끝난다(`src/lib/content.ts:14-17`).
+2. **그래프 계산을 한 곳에서 한다.** dangling 판정, draft 필터, 빈 카테고리 placeholder가 렌더 코드에 흩어지지 않는다.
+3. **같은 데이터를 다른 소비자에게 다른 모양으로 낸다.** 서버용 JSON, 브라우저용 슬림 인덱스, 에이전트용 마크다운 목차를 한 번의 순회로 만든다.
+4. **실패를 배포 전으로 당긴다.** frontmatter 오류는 `exit 1`이라 Vercel 빌드에서 멈춘다.
+
+대가도 있다. 매니페스트는 **빌드 시점 스냅샷**이다. 그래서 스트릭이 "오늘"을 빌드 머신 시계로 계산하고, dev에서는 워처가 실패하면 낡은 매니페스트로 계속 렌더한다.
+
+## 직접 확인하는 법
+
+```bash
+node scripts/validate-content.mjs           # 2단계만
+node scripts/generate-content-manifest.mjs  # 3단계: 노드·엣지 수와 dangling 경고 출력
+grep -rn "frontmatterSchema" src scripts    # zod 사용처가 admin·테스트뿐인지
+TZ=Asia/Seoul node scripts/generate-content-manifest.mjs  # 스트릭 시간대 차이 재현
+```

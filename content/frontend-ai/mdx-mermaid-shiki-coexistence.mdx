@@ -1,42 +1,63 @@
 ---
-title: "MDX에서 Mermaid와 Shiki가 공존하는 법 — 4번의 삽질과 최종 해법"
+title: MDX에서 Mermaid와 Shiki가 공존하는 법 — 4번의 삽질과 최종 해법
 category: frontend-ai
-date: "2026-04-14"
-tags: [frontend-ai, mdx, mermaid, shiki, rehype, next-js, ssr]
+date: '2026-04-14'
+tags:
+  - frontend-ai
+  - mdx
+  - mermaid
+  - shiki
+  - rehype
+  - next-js
+  - ssr
 confidence: 5
-last_verified: "2026-04-14"
-applicable_to: ["any"]
+last_verified: '2026-04-14'
+applicable_to:
+  - any
 connections:
   - frontend-ai/crash-safe-error-boundary
   - frontend-ai/frontend-ai-patterns
+  - frontend-ai/ai-study-content-pipeline-flow-map
 status: complete
-description: "Shiki(코드 하이라이팅)와 Mermaid(다이어그램)를 MDX에서 동시에 쓰면 Shiki가 mermaid 코드 블록의 language 클래스를 먹어서 다이어그램이 raw 코드로 렌더링된다. 4번의 실패를 거쳐 도달한 최종 해법: rehype에서 추출 + 클라이언트 DOM 직접 렌더링."
+description: >-
+  Shiki(코드 하이라이팅)와 Mermaid(다이어그램)를 MDX에서 동시에 쓰면 Shiki가 mermaid 코드 블록의 language
+  클래스를 먹어서 다이어그램이 raw 코드로 렌더링된다. 4번의 실패를 거쳐 도달한 최종 해법: rehype에서 추출 + 클라이언트 DOM
+  직접 렌더링.
 type: entry
 quiz:
-  - question: "Shiki가 mermaid 코드 블록을 처리하면 어떤 문제가 발생하는가?"
+  - question: Shiki가 mermaid 코드 블록을 처리하면 어떤 문제가 발생하는가?
     choices:
-      - "mermaid 구문을 올바른 프로그래밍 언어로 하이라이팅한다"
-      - "코드 블록의 language-mermaid 클래스를 제거해서 프론트엔드 컴포넌트가 mermaid를 감지할 수 없게 된다"
-      - "mermaid 라이브러리와 충돌해서 빌드가 실패한다"
-      - "코드 블록이 페이지에서 완전히 사라진다"
+      - mermaid 구문을 올바른 프로그래밍 언어로 하이라이팅한다
+      - 코드 블록의 language-mermaid 클래스를 제거해서 프론트엔드 컴포넌트가 mermaid를 감지할 수 없게 된다
+      - mermaid 라이브러리와 충돌해서 빌드가 실패한다
+      - 코드 블록이 페이지에서 완전히 사라진다
     answer: 1
-    explanation: "Shiki는 코드 블록을 처리하면서 code 요소의 className을 자신의 것으로 교체한다. language-mermaid 클래스가 사라지면 프론트엔드의 mermaid 감지 로직이 작동하지 않아 raw 텍스트가 그대로 노출된다."
-  - question: "MDX의 components.pre 오버라이드가 rehype 플러그인이 수정한 속성을 감지하지 못하는 근본 원인은?"
+    explanation: >-
+      Shiki는 코드 블록을 처리하면서 code 요소의 className을 자신의 것으로 교체한다. language-mermaid
+      클래스가 사라지면 프론트엔드의 mermaid 감지 로직이 작동하지 않아 raw 텍스트가 그대로 노출된다.
+  - question: MDX의 components.pre 오버라이드가 rehype 플러그인이 수정한 속성을 감지하지 못하는 근본 원인은?
     choices:
-      - "rehype 플러그인이 빌드 시점에 실행되지 않아서"
-      - "Shiki가 rehype 플러그인보다 먼저 실행되어 속성을 덮어쓰기 때문"
-      - "compileMDX의 component override가 rehype 수정 속성을 React props로 전달하지 않거나, Shiki가 pre 요소의 properties를 덮어쓰기 때문"
-      - "Next.js SSG가 data 속성을 제거하기 때문"
+      - rehype 플러그인이 빌드 시점에 실행되지 않아서
+      - Shiki가 rehype 플러그인보다 먼저 실행되어 속성을 덮어쓰기 때문
+      - >-
+        compileMDX의 component override가 rehype 수정 속성을 React props로 전달하지 않거나,
+        Shiki가 pre 요소의 properties를 덮어쓰기 때문
+      - Next.js SSG가 data 속성을 제거하기 때문
     answer: 2
-    explanation: "rehypeMermaid를 Shiki보다 먼저 실행해도 Shiki가 코드 블록을 다시 처리하면서 pre 요소의 속성을 덮어쓴다. 또한 MDX의 component override가 rehype에서 추가한 커스텀 속성을 React props로 완전히 전달하지 않는 경우도 있다."
-  - question: "최종 해법에서 MermaidRenderer가 MDX component override 대신 DOM 직접 조작을 선택한 이유는?"
+    explanation: >-
+      rehypeMermaid를 Shiki보다 먼저 실행해도 Shiki가 코드 블록을 다시 처리하면서 pre 요소의 속성을 덮어쓴다. 또한
+      MDX의 component override가 rehype에서 추가한 커스텀 속성을 React props로 완전히 전달하지 않는 경우도
+      있다.
+  - question: 최종 해법에서 MermaidRenderer가 MDX component override 대신 DOM 직접 조작을 선택한 이유는?
     choices:
-      - "DOM 조작이 React보다 성능이 좋아서"
-      - "MDX component override(pre, div)가 rehype 플러그인이 생성한 요소에 안정적으로 적용되지 않았기 때문"
-      - "Mermaid 라이브러리가 React를 지원하지 않아서"
-      - "SSR 환경에서 React 컴포넌트를 사용할 수 없어서"
+      - DOM 조작이 React보다 성능이 좋아서
+      - 'MDX component override(pre, div)가 rehype 플러그인이 생성한 요소에 안정적으로 적용되지 않았기 때문'
+      - Mermaid 라이브러리가 React를 지원하지 않아서
+      - SSR 환경에서 React 컴포넌트를 사용할 수 없어서
     answer: 1
-    explanation: "pre override는 Shiki가 속성을 덮어쓰고, div override는 MDX가 적용하지 않았다. 4번의 시도 끝에 MDX 파이프라인과 완전히 독립된 클라이언트 DOM 직접 렌더링이 유일한 안정적 해법이었다."
+    explanation: >-
+      pre override는 Shiki가 속성을 덮어쓰고, div override는 MDX가 적용하지 않았다. 4번의 시도 끝에 MDX
+      파이프라인과 완전히 독립된 클라이언트 DOM 직접 렌더링이 유일한 안정적 해법이었다.
 ---
 
 ## 한 줄 요약
