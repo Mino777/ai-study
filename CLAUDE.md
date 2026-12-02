@@ -21,10 +21,10 @@ AI 에이전트가 이 저장소에서 작업할 때 **반드시** 먼저 로드
 
 ---
 
-AI 하네스 엔지니어링 학습 위키 + 포트폴리오. Next.js 15 App Router + MDX + Tailwind.
+AI 하네스 엔지니어링 학습 위키 + 포트폴리오. Next.js 16 App Router + MDX + Tailwind.
 
 ## Tech Stack
-- **Framework:** Next.js 15 (App Router, TypeScript)
+- **Framework:** Next.js 16 (App Router, TypeScript)
 - **Styling:** Tailwind CSS 4 + CSS custom properties (DESIGN.md 참조)
 - **Content:** MDX (next-mdx-remote/rsc) + gray-matter + zod frontmatter validation + remark-gfm
 - **Graph:** react-force-graph-2d (Client Component, ssr:false, linkDistance 110, charge -280, forceRadial r=220)
@@ -33,7 +33,7 @@ AI 하네스 엔지니어링 학습 위키 + 포트폴리오. Next.js 15 App Rou
 - **Diagrams:** Mermaid (dynamic import, client-side rendering, dark theme)
 - **Theme:** next-themes (dark default, data-theme attribute)
 - **AI Generation:** Gemini 2.5 Flash (lesson pipeline, 수동 실행)
-- **CI/CD:** 없음 — GitHub Actions 워크플로 전체 삭제 (2026-10-12). 빌드 검증은 로컬 pre-commit 훅
+- **CI/CD:** 없음 — GitHub Actions 워크플로 전체 삭제 (2026-10-12). 빌드 검증은 Claude Code 훅(`commit-build-gate.sh`) + 개인 git pre-push 리뷰 훅
 - **Deploy:** Vercel (GitHub auto-deploy, push = 배포)
 - **JIT Retrieval (Layer 3):** 로컬 임베딩 (`Xenova/multilingual-e5-small`, 384d) + JSON brute-force 검색 (1~2ms) + 규칙 기반 쿼리 라우터
 
@@ -167,20 +167,13 @@ When the user's request matches an available skill, ALWAYS invoke it using the S
 tool as your FIRST action. Do NOT answer directly, do NOT use other tools first.
 
 Key routing rules:
-- Product ideas, "is this worth building", brainstorming, 아이디어 브레인스토밍 프로덕트 가치 고민 → invoke office-hours
-- Bugs, errors, "why is this broken", 500 errors, 버그 에러 문제 원인 크래시 디버깅 빌드 깨짐 테스트 실패 드라이런 안됨 → invoke investigate
-- Ship, deploy, push, create PR, 배포 푸시 릴리스 진행 → invoke ship
-- QA, test the site, find bugs, QA 테스트 → invoke qa
+- 버그·에러 조사, QA, 배포/PR, 디자인·아키텍처 리뷰 → **해당 스킬 없음, 직접 처리** (gstack 스킬 8종 미설치 — 2026-12-02 라우팅에서 제거. 배포는 유저가 `/ship` 직접 입력)
 - Code review, check my diff, 코드 리뷰 PR 리뷰 diff 리뷰 검토 (2-Stage: Plan 있으면 Spec compliance + Code quality) → invoke review
-- Update docs after shipping, 릴리스 후 문서 업데이트 문서화 머지 후 README 반영 → invoke document-release
-- Design system, brand, 디자인 시스템 브랜드 → invoke design-consultation
-- Visual audit, design polish, 비주얼 디자인 폴리싱 폴리쉬 → invoke design-review
-- Architecture review, 아키텍처 플랜 락 엔지니어링 → invoke plan-eng-review
 - 작업 완료, 스프린트 정리, 회고, 컴파운드 → invoke compound
 - 자동 스프린트, 풀 자동 개발 루프 → invoke autoceo
 - 외부 URL(유튜브/블로그/논문/스레드) 정리, 학습 엔트리로 가공 → invoke ingest
 - 새 작업 시작, 안전한 브랜치 분기, worktree 생성 (squash merge 함정 회피) → invoke wt-branch
-- 워커 프로젝트(moneyflow/tarosaju) 상태 확인, 다른 세션 작업 흔적 감지, 충돌 사전 탐지 → invoke projects-sync
+- 워커 프로젝트(moneyflow/tarosaju/aidy) 상태 확인, 다른 세션 작업 흔적 감지, 충돌 사전 탐지 → invoke projects-sync
 - 다른 Claude 세션(맥앱/웹/다른 터미널) PR/커밋 검증, 크로스 세션 리뷰 → invoke cross-session-review
 - 워커 프로젝트(moneyflow/tarosaju 등)가 `patterns:` prefix로 쏜 PR을 하네스로 박제 → invoke curate-inbound
 - MDX/Mermaid 콘텐츠 작성 후 push 전 문법 검증 → invoke validate-mdx
