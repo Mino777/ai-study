@@ -1,6 +1,6 @@
 # HARNESS — ai-study 하네스 인프라 레퍼런스
 
-> `CLAUDE.md` 200줄 상한(Frozen Snapshot 원칙)을 지키려고 분리한 상세 문서. 마지막 전수 점검: **2026-10-12**.
+> `CLAUDE.md` 200줄 상한(Frozen Snapshot 원칙)을 지키려고 분리한 상세 문서. 마지막 전수 점검: **2026-12-02**.
 > 수정 규칙은 `.claude/rules/harness-meta.md` 를 따른다.
 
 ## 자동화 현황 (2026-10-14)
@@ -12,21 +12,41 @@
 
 ## 훅 (`.claude/hooks/` + `.claude/settings.json`)
 
-모든 훅은 `"$CLAUDE_PROJECT_DIR"` 기준으로 등록돼 있어 클론 위치와 무관하다 (2026-10-12 이전엔 옛 클론 `~/Develop/ai-study` 로 하드코딩돼 있어서 빌드 게이트가 엉뚱한 트리를 검사했다).
+모든 훅은 `"$CLAUDE_PROJECT_DIR"` 기준 경로로 등록돼 있어 클론 위치와 무관합니다.
+2026-12-02 에 인라인 훅을 전부 스크립트로 옮겼습니다. 입력 파싱은 `lib-hook-input.sh` 하나로 통일했습니다.
 
-| 시점 | 훅 | 하는 일 |
-|---|---|---|
-| SessionStart | `session-start.sh` | 브랜치·엔트리 수·NEXT.md 1순위·origin/main 대비 ahead/behind 표시 |
-| SessionStart | `gc-drift-detector.sh` | 일방향 연결 50건 초과 · CLAUDE.md 200줄 초과 · 빈 메모리 파일 · deny 규칙 누락 경고 |
-| PreToolUse(Bash: `git commit`) | settings.json 인라인 | `npm run build` 실행, 실패 시 커밋 차단 (QA_GATE) |
-| PreToolUse(Edit/Write) | `no-company-names.sh` | 회사 식별자 패턴이 들어간 쓰기 차단. 화이트리스트: 메모리 디렉터리, 훅 자체 |
-| PostToolUse(Edit/Write) | settings.json 인라인 | `npx tsc --noEmit` 타입 에러 감지 |
-| PostToolUse(Bash: `git push`) | settings.json 인라인 | `/compound` 실행 리마인더 |
-| PreToolUse(Read) | `jit-search-first.sh` | `content/**/*.mdx` 직접 Read 전 JIT 검색 권장 (경고만, 차단 X). 2026-10-12 프로젝트 settings 에 등록 — 전역 아님 |
+| 시점 | 훅 | 하는 일 | timeout |
+|---|---|---|---|
+| SessionStart | `session-start.sh` | 브랜치·엔트리 수·NEXT.md 1순위·origin/main 대비 ahead/behind (stdout → 에이전트 컨텍스트) | 5s |
+| SessionStart | `gc-drift-detector.sh` | 일방향 연결 50건 초과 · CLAUDE.md 200줄 초과 · 빈 메모리 파일 · deny 규칙 누락 경고 | 10s |
+| PreToolUse(Bash) | `commit-build-gate.sh` | `git commit`(`git -C <dir> commit` 포함) 직전 `npm run build`. 실패하면 exit 2 로 커밋 차단. staged 가 문서·하네스뿐이면 생략 | 300s ⚠️ |
+| PreToolUse(Edit/Write) | `no-company-names.sh` | 회사 식별자 패턴이 들어간 쓰기 차단 (fail-closed) | 5s |
+| PreToolUse(Read) | `jit-search-first.sh` | `content/**/*.mdx` 직접 Read 전에 JIT 검색 권장 (additionalContext, 차단 X). worktree 경로도 인식 | 5s |
+| PostToolUse(Edit/Write) | `tsc-on-ts-edit.sh` | `.ts/.tsx` 를 고쳤을 때만 `tsc --noEmit`. 에러면 exit 2 로 에이전트에게 전달 | 30s |
+| PostToolUse(Bash) | `push-compound-reminder.sh` | `git push` 직후 `/compound` 리마인더 (additionalContext) | 3s |
+
+⚠️ 빌드 게이트만 harness-meta 의 "timeout 30초 이하" 규칙의 예외입니다. 프로덕션 빌드 자체가 약 30~60초 걸리고, 커밋 시점에만 돌기 때문에 일상 편집은 막지 않습니다.
+
+### 훅 작성 규칙 (2026-12-02 점검에서 얻은 것)
+
+- **입력은 stdin JSON** (`{"tool_input": {...}}`) 입니다. 옛 `CLAUDE_TOOL_INPUT` 환경변수는 더 이상 채워지지 않습니다. `lib-hook-input.sh` 의 `hook_read_input` / `hook_field` 를 쓰면 둘 다 처리합니다.
+- **timeout 단위는 초**입니다. 예전 값 `5000`·`300000` 은 밀리초로 착각한 값이었습니다(실제로는 83분·83시간).
+- **출력 채널**: SessionStart 는 stdout 만 컨텍스트에 들어갑니다. PreToolUse/PostToolUse 에서 차단하지 않고 에이전트에게 알리려면 `hookSpecificOutput.additionalContext` JSON 을 stdout 으로 냅니다. exit 0 + stderr 는 에이전트에게 안 보입니다.
+- **파이프 종료코드**: `cmd | grep | tail; if [ $? -ne 0 ]` 은 `tail` 의 코드만 봅니다. 결과를 파일로 받고 `cmd` 의 종료코드를 직접 확인합니다.
+- 검증은 입력 샘플을 stdin 으로 흘려 보는 방식으로 합니다.
+  ex) `echo '{"tool_input":{"command":"git commit -m x"}}' | bash .claude/hooks/commit-build-gate.sh; echo $?`
+
+### git 훅 (`core.hooksPath`)
+
+- 이 저장소의 `.git/config` 는 `core.hooksPath = ~/.config/git/hooks` (개인 pre-push Claude 리뷰 훅) 를 씁니다.
+- 2026-12-02 이전에는 회사 하네스 플러그인 훅 폴더를 가리키고 있었습니다. 그래서 개인 레포 커밋에 회사 규약(보호 브랜치 차단, `.claude/` 변경을 별도 브랜치로 자동 라우팅, Claude 기반 MD 중복 검사)이 걸려 있었습니다. 외부 전송은 없었지만 의도한 구성이 아니어서 되돌렸습니다.
+- 로컬 설정이라 커밋되지 않습니다. 새 머신에서는 `git config core.hooksPath ~/.config/git/hooks` 를 다시 해야 합니다.
 
 ## 슬래시 커맨드 (`.claude/commands/`, 13개)
 
-라우팅 규칙은 `CLAUDE.md` `## Skill routing`. 정합성은 `npm run check:skills` 로 확인한다 (2026-10-12: 로컬 13 / unreachable 0 / orphan 0).
+라우팅 규칙은 `CLAUDE.md` `## Skill routing`. 정합성은 `npm run check:skills` 로 확인한다 (2026-12-02: 로컬 13 / 라우팅 13 / unreachable 0 / orphan 0). 라우팅 정확도는 `npm run eval:resolver` (골든셋 48건, 그중 null 기대 17건).
+
+2026-12-02 에 미설치 gstack 스킬 8종(office-hours·investigate·ship·qa·document-release·design-consultation·design-review·plan-eng-review)을 라우팅에서 뺐습니다. 그 전에는 골든셋 14건이 "없는 스킬로 잘 보내는지"를 채점하고 있어서 정확도 100% 가 의미 없는 숫자였습니다.
 
 | 커맨드 | 용도 |
 |---|---|
@@ -52,7 +72,7 @@
 ## 스크립트 게이트
 
 - `scripts/lib/mermaid-fix.mjs` — Mermaid 자동 수정 3규칙(괄호 quoting / `<br/>` → `·` / 콜론 quoting) + subgraph/node ID 충돌 error 감지 + `→` warning
-- `scripts/__tests__/validate-content.test.mjs` 등 — `npm test` (vitest, 2026-10-12 기준 71/71 통과)
+- `scripts/__tests__/validate-content.test.mjs` 등 — `npm test` (vitest, 2026-12-02 기준 96/96 통과)
 - 정본 클론은 `~/Personal/ai-study`. 옛 클론 `~/Develop/ai-study` 는 2026-10-12 정리됨 (백업: `.git/old-develop-clone-2026-10-12.bundle`, 로컬 전용)
 - `.claude/scripts/` — 런타임에 생성되는 플러그인 스크립트 심링크. 머신별 절대경로라 커밋 금지 (`.gitignore`)
 
