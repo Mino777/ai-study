@@ -1,9 +1,9 @@
 #!/bin/bash
-# project-wall.sh — PreToolUse: ai-study 세션은 ai-study 밖의 홈 경로를 건드리지 못한다
+# project-wall.sh — PreToolUse: ai-study 세션은 ai-study 밖의 홈 경로에 *쓰지* 못한다
 #
 # 2026-12-02 유저 결정: "아예 ai-study 만 할 수 있게 해줘 나머지랑은 아예 벽을 쳐야대"
-# 다른 프로젝트·다른 저장소·전역 설정·다른 프로젝트의 대화기록/메모리에 대한
-# 읽기·쓰기·검색·셸 접근을 전부 차단한다 (exit 2).
+# 2026-12-02 정정: "회사쪽에 쓰기를 하지말라했지 … 읽기는 벽안세워도돼"
+#   → 읽기(Read·Glob·Grep·읽기 셸)는 통과. 벽 밖 경로에 대한 쓰기만 차단한다 (exit 2).
 #
 # 방식: 허용 목록. 홈 디렉터리 아래 경로는 아래 허용 루트 안일 때만 통과.
 #       홈 밖 경로(/usr, /opt/homebrew, /var/folders 등 시스템·임시)는 통과.
@@ -74,17 +74,26 @@ def blocked(p):
     return not any(n == a or n.startswith(a + os.sep) for a in allow)
 
 hits = []
-if tool in ("Read", "Edit", "Write", "MultiEdit", "NotebookEdit"):
+WRITE_RE = re.compile(r"(>>?|\btee\b|\brm\b|\bmv\b|\bcp\b|\brsync\b|\bmkdir\b|\btouch\b|\bln\b|\bchmod\b|\bchown\b|\btruncate\b|\bsed\s+-i|\bperl\s+-pi|\bgit\b[^;&|]*\b(commit|push|add|rm|mv|checkout|switch|reset|restore|merge|rebase|stash|clean|cherry-pick|revert|tag|branch|worktree|apply|am|pull|fetch|config|init|clone)\b|\bnpm\s+(i|install|ci|uninstall|run)\b|\byarn\b|\bpnpm\b|\bpod\b|\bswift\s+package\b|\bxcodebuild\b|\bmake\b|\bopen\b)")
+if tool in ("Read", "Glob", "Grep"):
+    sys.exit(0)  # 읽기는 벽 없음
+if tool in ("Edit", "Write", "MultiEdit", "NotebookEdit"):
     p = ti.get("file_path") or ti.get("notebook_path")
     if blocked(p): hits.append(p)
-elif tool in ("Glob", "Grep"):
-    for k in ("path",):
-        if blocked(ti.get(k)): hits.append(ti.get(k))
-    pat = ti.get("pattern", "")
-    if tool == "Glob" and (pat.startswith(("/", "~")) or ".." in pat) and blocked(pat.split("*")[0] or "/"):
-        hits.append(pat)
 elif tool == "Bash":
     cmd = ti.get("command", "")
+    # 읽기 전용 셸(cat·ls·grep·git log 등)은 통과 — 쓰기 동사가 있을 때만 경로 검사
+    if not WRITE_RE.search(cmd):
+        sys.exit(0)
+    # 단독 cp/rsync 는 마지막 인자(목적지)만 쓰기 대상 — 벽 밖에서 가져오는 복사는 읽기다
+    m = re.match(r"^\s*(cp|rsync)\b(.*)$", cmd)
+    if m and not re.search(r"[;&|>]", cmd):
+        try:
+            args = [a for a in shlex.split(m.group(2)) if not a.startswith("-")]
+        except ValueError:
+            args = m.group(2).split()
+        if args and not blocked(args[-1]):
+            sys.exit(0)
     try:
         toks = shlex.split(cmd, posix=True)
     except ValueError:
@@ -108,11 +117,11 @@ elif tool == "Bash":
 
 if hits:
     uniq = sorted(set(hits))[:5]
-    sys.stderr.write("🧱 PROJECT_WALL: ai-study 세션은 ai-study 밖을 건드릴 수 없다 (2026-12-02 유저 결정)\n")
+    sys.stderr.write("🧱 PROJECT_WALL: ai-study 세션은 ai-study 밖에 쓸 수 없다 (읽기는 허용, 2026-12-02 유저 결정)\n")
     for h in uniq:
         sys.stderr.write(f"  - {h}\n")
-    sys.stderr.write("허용: ai-study 본체·worktree(/tmp/ai-study-*)·이 프로젝트 메모리·~/Downloads.\n")
-    sys.stderr.write("다른 저장소 작업은 그 저장소에서 새 세션을 열어서 할 것. 우회 시도 금지.\n")
+    sys.stderr.write("쓰기 허용: ai-study 본체·worktree(/tmp/ai-study-*)·이 프로젝트 메모리·~/Downloads.\n")
+    sys.stderr.write("다른 저장소에 쓰는 작업은 그 저장소에서 새 세션으로. 우회 시도 금지.\n")
     sys.exit(2)
 sys.exit(0)
 '
