@@ -98,7 +98,7 @@ if printf '%s' "$INPUT_JSON" | grep -qE "$FORBIDDEN"; then
   echo "" >&2
   echo "ai-study는 공개 위키. 회사 프로젝트명 및 간접 지칭(\"회사 iOS\" 등) 노출 금지." >&2
   echo "익명화 매핑은 메모리 참조:" >&2
-  echo "  ~/.claude/projects/-Users-jominho-Develop-ai-study/memory/feedback_company_project_names.md" >&2
+  echo "  ~/.claude/projects/-Users-jominho-Personal-ai-study/memory/feedback_company_project_names.md" >&2
   echo "" >&2
   echo "차단 회피가 의도적이라면 훅 스크립트의 화이트리스트에 케이스 추가." >&2
   exit 2

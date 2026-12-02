@@ -7,7 +7,10 @@ PROJECT_ROOT="${CLAUDE_PROJECT_DIR:-$(git rev-parse --show-toplevel 2>/dev/null)
 WARNINGS=0
 
 # 1. Dangling connections 감지 (빈 카테고리 참조)
-DANGLING=$(node "$PROJECT_ROOT/scripts/fix-one-way-connections.mjs" 2>/dev/null | grep -c "일방향" 2>/dev/null || echo "0")
+# 2026-12-02: 옛 `grep -c "일방향"` 은 건수가 아니라 "일방향" 이 든 *줄 수*(항상 1)를 셌다
+#   → 실제 105건이어도 경고가 한 번도 안 떴다. 요약 줄 "추가할 역링크: N건" 을 파싱한다.
+DANGLING=$(node "$PROJECT_ROOT/scripts/fix-one-way-connections.mjs" 2>/dev/null | sed -nE 's/.*추가할 역링크:[[:space:]]*([0-9]+).*/\1/p' | head -1)
+DANGLING=${DANGLING:-0}
 if [ "$DANGLING" -gt 50 ]; then
   echo "⚠️ GC: 일방향 연결 ${DANGLING}건 — fix-one-way-connections.mjs --apply 검토"
   WARNINGS=$((WARNINGS + 1))
