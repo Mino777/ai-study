@@ -17,6 +17,7 @@
 
 | 시점 | 훅 | 하는 일 | timeout |
 |---|---|---|---|
+| PreToolUse(Read/Edit/Write/Glob/Grep/Bash) | `project-wall.sh` | **프로젝트 벽** — 허용 목록(ai-study 본체·worktree·이 프로젝트 메모리·~/Downloads) 밖의 홈 경로 접근을 exit 2 로 차단. 비상 해제 `AI_STUDY_WALL_OFF=1` | 5s |
 | SessionStart | `session-start.sh` | 브랜치·엔트리 수·NEXT.md 1순위·origin/main 대비 ahead/behind (stdout → 에이전트 컨텍스트) | 5s |
 | SessionStart | `gc-drift-detector.sh` | 일방향 연결 50건 초과 · CLAUDE.md 200줄 초과 · 빈 메모리 파일 · deny 규칙 누락 경고 | 10s |
 | PreToolUse(Bash) | `commit-build-gate.sh` | `git commit`(`git -C <dir> commit` 포함) 직전 `npm run build`. 실패하면 exit 2 로 커밋 차단. staged 가 문서·하네스뿐이면 생략 | 300s ⚠️ |
@@ -54,6 +55,18 @@
 - 회사 플러그인이 전역으로 켜져 있어서 ai-study 세션에서도 회사 훅이 돌았습니다.
 - 플러그인의 autowire 가 이 저장소에 회사용 `verify` 스킬 복사본·스크립트 심링크·사용 로그·위키 색인(`.claude/.wiki-index.json`)을 만들고, `.git/info/exclude` 에 자기 항목을 넣어 두었습니다.
 - 세션 종료 채점 훅이 ai-study 세션을 회사 앱 레포의 로컬 로그에 기록하고 있었습니다(git 미추적, 외부 전송 없음). 2026-12-02 에 해당 줄을 지웠습니다.
+
+▶︎ 프로젝트 벽 — 3겹 (2026-12-02 유저 결정 "아예 ai-study 만 할 수 있게, 나머지랑은 벽")
+
+| 겹 | 어디서 막나 | 무엇을 막나 | 한계 |
+|---|---|---|---|
+| ① `project-wall.sh` 훅 (커밋됨) | 모든 도구 호출 직전 | 명령·경로 인자에 적힌 벽 밖 홈 경로, `cd ..`, 다른 `/tmp/<프로젝트>-*` worktree | 스크립트 내부에서 여는 파일은 못 봄 |
+| ② `permissions.deny` (local) | Read/Edit 도구 | 다른 저장소·전역 설정·다른 프로젝트 대화기록 | Bash 간접 읽기는 못 막음 (문서 명시) |
+| ③ sandbox `denyRead` (local) | OS(macOS Seatbelt), Bash 와 그 하위 프로세스 전부 | ② 와 같은 경로를 커널 수준에서 차단. 네트워크는 허용 도메인만 | `git push` 는 샌드박스 밖 실행(`excludedCommands`) |
+
+- 전역 `~/.claude/CLAUDE.md` 는 `claudeMdExcludes` 로 제외하고, 개인 규칙만 `CLAUDE.local.md`(커밋 금지)로 옮겼습니다.
+- 사용자 범위 스킬 4개(`ios-test`·`orca-cli`·`orca-computer-use`·`orchestration`)는 `skillOverrides: off`.
+- sandbox 안에서는 이 저장소의 `.claude/hooks`·`settings*.json` 쓰기와 `git worktree add/remove` 가 막힙니다. 하네스 수정 머지 등은 sandbox 밖 실행이 필요합니다(권한 확인을 거침).
 
 ▶︎ 다시 섞이지 않았는지 확인하는 법
 
