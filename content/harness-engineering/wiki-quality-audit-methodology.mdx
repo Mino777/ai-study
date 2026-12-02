@@ -1,7 +1,7 @@
 ---
-title: "위키 품질 감사 방법론 — 194개 엔트리 전수 조사에서 배운 5단계 프로세스"
+title: 위키 품질 감사 방법론 — 194개 엔트리 전수 조사에서 배운 5단계 프로세스
 category: harness-engineering
-date: "2026-04-28"
+date: '2026-04-28'
 tags:
   - quality-audit
   - content-management
@@ -9,40 +9,52 @@ tags:
   - methodology
 confidence: 4
 status: complete
-last_verified: "2026-06-03"
-applicable_to: ["any"]
+last_verified: '2026-06-03'
+applicable_to:
+  - any
 connections:
   - evaluation/ai-generated-content-quality-gate
   - harness-engineering/compound-engineering-philosophy
   - harness-engineering/llm-first-wiki-principles
   - evaluation/llm-as-judge-pattern
   - harness-engineering/gfm-single-tilde-strikethrough-trap
-description: "194개 위키 엔트리를 전수 조사하여 confidence 1 전량 해소, 미완성 7건 보강, 저품질 3건 삭제한 실전 프로세스. Compound Engineering의 '사이클을 자산으로' 원칙 적용."
+  - >-
+    harness-engineering/harness-journal-038-health-metric-recalibration-two-tools-false-penalty
+  - harness-engineering/harness-script-deadcode-audit-three-way-taxonomy
+description: >-
+  194개 위키 엔트리를 전수 조사하여 confidence 1 전량 해소, 미완성 7건 보강, 저품질 3건 삭제한 실전 프로세스.
+  Compound Engineering의 '사이클을 자산으로' 원칙 적용.
 quiz:
-  - question: "위키 품질 감사에서 가장 먼저 해야 할 것은?"
+  - question: 위키 품질 감사에서 가장 먼저 해야 할 것은?
     choices:
-      - "모든 엔트리를 처음부터 다시 읽기"
-      - "메타데이터(confidence, verified, generated_by) 기반 정량 분류"
-      - "최신 엔트리부터 역순으로 검토"
-      - "AI에게 전체 감사를 맡기기"
+      - 모든 엔트리를 처음부터 다시 읽기
+      - '메타데이터(confidence, verified, generated_by) 기반 정량 분류'
+      - 최신 엔트리부터 역순으로 검토
+      - AI에게 전체 감사를 맡기기
     answer: 1
-    explanation: "194개를 전부 읽는 것은 비효율적이다. confidence 분포, verified 상태, 생성 출처(human/gemini) 같은 메타데이터로 먼저 분류하면 문제 후보를 18개(confidence 1) + 11개(verified:none)로 즉시 좁힐 수 있다."
-  - question: "자동 생성 엔트리의 삭제 판정에서 가장 중요한 기준은?"
+    explanation: >-
+      194개를 전부 읽는 것은 비효율적이다. confidence 분포, verified 상태, 생성 출처(human/gemini) 같은
+      메타데이터로 먼저 분류하면 문제 후보를 18개(confidence 1) + 11개(verified:none)로 즉시 좁힐 수 있다.
+  - question: 자동 생성 엔트리의 삭제 판정에서 가장 중요한 기준은?
     choices:
-      - "분량이 짧은가"
-      - "실측 데이터 없이 과장된 수치를 주장하는가"
-      - "이미지가 없는가"
-      - "최신 기술을 다루지 않는가"
+      - 분량이 짧은가
+      - 실측 데이터 없이 과장된 수치를 주장하는가
+      - 이미지가 없는가
+      - 최신 기술을 다루지 않는가
     answer: 1
-    explanation: "'98% 절감'처럼 출처 없는 수치를 사실처럼 제시하는 것이 가장 위험하다. 분량이 짧아도 실측이 있으면 가치 있고, 길어도 추측뿐이면 삭제 대상이다."
-  - question: "중복 엔트리를 합칠 때 기준이 되는 엔트리를 고르는 원칙은?"
+    explanation: >-
+      '98% 절감'처럼 출처 없는 수치를 사실처럼 제시하는 것이 가장 위험하다. 분량이 짧아도 실측이 있으면 가치 있고, 길어도
+      추측뿐이면 삭제 대상이다.
+  - question: 중복 엔트리를 합칠 때 기준이 되는 엔트리를 고르는 원칙은?
     choices:
-      - "가장 최근에 작성된 것"
-      - "가장 분량이 많은 것"
-      - "confidence가 높고, 실전 경험이 반영된 것"
-      - "AI가 생성한 것"
+      - 가장 최근에 작성된 것
+      - 가장 분량이 많은 것
+      - 'confidence가 높고, 실전 경험이 반영된 것'
+      - AI가 생성한 것
     answer: 2
-    explanation: "confidence가 높다는 것은 직접 적용해본 경험이 반영됐다는 뜻이다. 분량이 많아도 이론뿐이면 기준이 될 수 없고, 최신이라고 반드시 좋은 것도 아니다."
+    explanation: >-
+      confidence가 높다는 것은 직접 적용해본 경험이 반영됐다는 뜻이다. 분량이 많아도 이론뿐이면 기준이 될 수 없고, 최신이라고
+      반드시 좋은 것도 아니다.
 ---
 
 이 엔트리는 2026-05-03 세션에서 194개 위키 엔트리를 전수 조사한 실전 프로세스를 방법론으로 박제한 것이다.

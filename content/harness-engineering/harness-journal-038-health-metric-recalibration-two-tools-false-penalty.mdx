@@ -1,8 +1,10 @@
 ---
-title: "하네스 저널 038 — 같은 그래프에 30점 차이: health 메트릭 재보정과 false-penalty 제외 (게임하지 말고 recalibrate)"
+title: >-
+  하네스 저널 038 — 같은 그래프에 30점 차이: health 메트릭 재보정과 false-penalty 제외 (게임하지 말고
+  recalibrate)
 category: harness-engineering
 series: harness-journal
-date: "2026-06-22"
+date: '2026-06-22'
 tags:
   - metrics
   - health
@@ -14,39 +16,55 @@ tags:
 confidence: 4
 type: entry
 status: complete
-generated_by: "claude"
-last_verified: "2026-06-22"
-applicable_to: ["any"]
-description: "같은 지식그래프를 두 도구가 65점과 35점으로 측정했다. 원인은 점수항 불일치 + 그래프 빌드 버그 + 의도적 상태를 결함으로 깎는 false-penalty. 점수를 올리는 게 아니라 공식을 통일하고 측정 버그를 고쳤다."
+generated_by: claude
+last_verified: '2026-06-22'
+applicable_to:
+  - any
+description: >-
+  같은 지식그래프를 두 도구가 65점과 35점으로 측정했다. 원인은 점수항 불일치 + 그래프 빌드 버그 + 의도적 상태를 결함으로 깎는
+  false-penalty. 점수를 올리는 게 아니라 공식을 통일하고 측정 버그를 고쳤다.
 connections:
-  - harness-engineering/harness-journal-037-verify-context-domino-role-boundary-preemptive-clear
+  - >-
+    harness-engineering/harness-journal-037-verify-context-domino-role-boundary-preemptive-clear
   - harness-engineering/wiki-quality-audit-methodology
   - context-engineering/memory-unbounded-accumulation-jit-discovery-map
+  - harness-engineering/automating-full-sdlc-plan-to-qa-honest-retrospective
 quiz:
-  - question: "같은 지식그래프를 측정하는 두 도구가 65/C와 35/D로 30점 차이를 냈다. 이 상황에서 가장 먼저 의심해야 하는 것은?"
+  - question: 같은 지식그래프를 측정하는 두 도구가 65/C와 35/D로 30점 차이를 냈다. 이 상황에서 가장 먼저 의심해야 하는 것은?
     choices:
-      - "그래프의 실제 품질이 나쁘다"
-      - "측정 도구 자체의 신뢰성 — 두 도구의 점수 공식이 다르거나, 한쪽 그래프 빌드에 버그가 있다"
-      - "에이전트가 점수를 조작했다"
-      - "그래프가 너무 크다"
+      - 그래프의 실제 품질이 나쁘다
+      - '측정 도구 자체의 신뢰성 — 두 도구의 점수 공식이 다르거나, 한쪽 그래프 빌드에 버그가 있다'
+      - 에이전트가 점수를 조작했다
+      - 그래프가 너무 크다
     answer: 1
-    explanation: "같은 대상을 두 자(尺)로 쟀는데 값이 크게 다르면, 대상보다 자를 먼저 의심해야 한다. 측정 신뢰성이 확보되기 전의 점수 개선은 어느 자를 기준으로 개선하는지도 불분명하다."
-  - question: "wiki-link 파서를 '설명하는' 문서의 예시 토큰([[domain-x]] 등)이 'dangling(참조 대상 없음)'으로 감점됐다. 이것이 false-penalty인 이유는?"
+    explanation: >-
+      같은 대상을 두 자(尺)로 쟀는데 값이 크게 다르면, 대상보다 자를 먼저 의심해야 한다. 측정 신뢰성이 확보되기 전의 점수 개선은
+      어느 자를 기준으로 개선하는지도 불분명하다.
+  - question: >-
+      wiki-link 파서를 '설명하는' 문서의 예시 토큰([[domain-x]] 등)이 'dangling(참조 대상 없음)'으로
+      감점됐다. 이것이 false-penalty인 이유는?
     choices:
-      - "예시 토큰은 항상 유효한 링크이기 때문"
-      - "그 토큰은 실제 링크가 아니라 파서 동작을 설명하는 예시(자기참조)라서, 대상이 없는 게 정상인데 결함으로 세어졌기 때문"
-      - "dangling은 감점 대상이 아니기 때문"
-      - "파서 문서는 측정에서 제외되기 때문"
+      - 예시 토큰은 항상 유효한 링크이기 때문
+      - '그 토큰은 실제 링크가 아니라 파서 동작을 설명하는 예시(자기참조)라서, 대상이 없는 게 정상인데 결함으로 세어졌기 때문'
+      - dangling은 감점 대상이 아니기 때문
+      - 파서 문서는 측정에서 제외되기 때문
     answer: 1
-    explanation: "의도적·정상 상태를 결함으로 세는 게 false-penalty다. 파서를 설명하는 예시 링크는 대상이 없는 게 당연하다. 이걸 감점하면 '메커니즘을 문서화할수록 점수가 떨어지는' 역인센티브가 생긴다."
-  - question: "낮은 health 점수를 올리라는 요구를 받았을 때, gaming(점수만 올리기)과 recalibrate(재보정)의 차이는?"
+    explanation: >-
+      의도적·정상 상태를 결함으로 세는 게 false-penalty다. 파서를 설명하는 예시 링크는 대상이 없는 게 당연하다. 이걸
+      감점하면 '메커니즘을 문서화할수록 점수가 떨어지는' 역인센티브가 생긴다.
+  - question: '낮은 health 점수를 올리라는 요구를 받았을 때, gaming(점수만 올리기)과 recalibrate(재보정)의 차이는?'
     choices:
-      - "둘은 같은 것이다"
-      - "gaming은 실제 품질과 무관하게 점수를 조작하는 것, recalibrate는 측정 버그와 false-penalty를 제거해 점수가 실제 품질을 정확히 반영하게 만드는 것"
-      - "recalibrate가 더 빠르다"
-      - "gaming은 자동, recalibrate는 수동"
+      - 둘은 같은 것이다
+      - >-
+        gaming은 실제 품질과 무관하게 점수를 조작하는 것, recalibrate는 측정 버그와 false-penalty를 제거해
+        점수가 실제 품질을 정확히 반영하게 만드는 것
+      - recalibrate가 더 빠르다
+      - 'gaming은 자동, recalibrate는 수동'
     answer: 1
-    explanation: "점수를 올리기 전에 공식을 분해해 '무위험 고ROI 레버(측정 버그·false-penalty)'부터 제거하는 게 recalibrate다. 진짜 결함(dangling/orphan/frontmatter 누락)은 그대로 세야 한다 — 그걸 감추면 gaming이다."
+    explanation: >-
+      점수를 올리기 전에 공식을 분해해 '무위험 고ROI 레버(측정 버그·false-penalty)'부터 제거하는 게
+      recalibrate다. 진짜 결함(dangling/orphan/frontmatter 누락)은 그대로 세야 한다 — 그걸 감추면
+      gaming이다.
 ---
 
 ## 들어가며

@@ -1,7 +1,7 @@
 ---
-title: "200줄 limit을 버린 메모리: 무한 축적 + JIT 검색 Discovery Map 전환"
+title: '200줄 limit을 버린 메모리: 무한 축적 + JIT 검색 Discovery Map 전환'
 category: context-engineering
-date: "2026-06-03"
+date: '2026-06-03'
 tags:
   - memory
   - jit-retrieval
@@ -12,39 +12,46 @@ tags:
 confidence: 3
 type: entry
 status: complete
-generated_by: "claude"
-last_verified: "2026-06-03"
-applicable_to: ["any"]
-description: "메모리 인덱스 200줄 상한을 폐기하고, 상단 Discovery Map + 검색 레이어에 베팅해 무한 축적으로 전환한 패턴."
+generated_by: claude
+last_verified: '2026-06-03'
+applicable_to:
+  - any
+description: '메모리 인덱스 200줄 상한을 폐기하고, 상단 Discovery Map + 검색 레이어에 베팅해 무한 축적으로 전환한 패턴.'
 connections:
   - harness-engineering/harness-journal-031-mcp-memory-auto-pr-pipeline
   - harness-engineering/harness-journal-033-failure-trigger-recall-hook
   - context-engineering/bitemporal-knowledge-graph-jit-recall-design
+  - >-
+    harness-engineering/harness-journal-038-health-metric-recalibration-two-tools-false-penalty
 quiz:
-  - question: "200줄 상한을 폐기할 수 있게 만든 핵심 전제는 무엇인가?"
+  - question: 200줄 상한을 폐기할 수 있게 만든 핵심 전제는 무엇인가?
     choices:
-      - "메모리 파일을 외부 DB로 옮기면 토큰을 아예 안 쓴다"
-      - "검색 레이어가 인덱스 truncate와 무관하게 전체 메모리를 커버한다"
-      - "에이전트가 200줄을 넘으면 자동으로 오래된 항목을 삭제한다"
-      - "컨텍스트 윈도우가 커져서 truncate가 더 이상 발생하지 않는다"
+      - 메모리 파일을 외부 DB로 옮기면 토큰을 아예 안 쓴다
+      - 검색 레이어가 인덱스 truncate와 무관하게 전체 메모리를 커버한다
+      - 에이전트가 200줄을 넘으면 자동으로 오래된 항목을 삭제한다
+      - 컨텍스트 윈도우가 커져서 truncate가 더 이상 발생하지 않는다
     answer: 1
-    explanation: "검색(recall/search)이 truncate된 인덱스 뒤쪽까지 모두 도달하므로, 인덱스 완전성 대신 검색 가능성에 베팅할 수 있게 됐다."
-  - question: "Discovery Map 헤더가 인덱스의 '완전한 목록'을 대체하면서 반드시 명시해야 하는 메시지는?"
+    explanation: >-
+      검색(recall/search)이 truncate된 인덱스 뒤쪽까지 모두 도달하므로, 인덱스 완전성 대신 검색 가능성에 베팅할 수
+      있게 됐다.
+  - question: Discovery Map 헤더가 인덱스의 '완전한 목록'을 대체하면서 반드시 명시해야 하는 메시지는?
     choices:
-      - "이 목록이 메모리의 전부다"
-      - "오래된 항목은 신뢰하지 말 것"
-      - "여기 안 보인다고 없는 게 아니다 — 검색해라"
-      - "수정 전 반드시 백업할 것"
+      - 이 목록이 메모리의 전부다
+      - 오래된 항목은 신뢰하지 말 것
+      - 여기 안 보인다고 없는 게 아니다 — 검색해라
+      - 수정 전 반드시 백업할 것
     answer: 2
-    explanation: "Discovery Map은 의도적으로 불완전하다. '안 보인다고 없는 게 아님 → 검색하라'는 신호가 없으면 에이전트가 인덱스에 없는 지식을 '존재하지 않는다'고 오판한다."
-  - question: "무한 축적 전환의 가장 큰 실패 모드는 무엇인가?"
+    explanation: >-
+      Discovery Map은 의도적으로 불완전하다. '안 보인다고 없는 게 아님 → 검색하라'는 신호가 없으면 에이전트가 인덱스에 없는
+      지식을 '존재하지 않는다'고 오판한다.
+  - question: 무한 축적 전환의 가장 큰 실패 모드는 무엇인가?
     choices:
-      - "메모리 파일이 너무 작아져서 검색할 게 없어진다"
-      - "검색 레이어가 죽으면 truncate된 뒤쪽 지식이 통째로 접근 불가가 된다"
-      - "Discovery Map이 자동으로 갱신되어 너무 길어진다"
-      - "에이전트가 메모리를 읽지 않고도 답한다"
+      - 메모리 파일이 너무 작아져서 검색할 게 없어진다
+      - 검색 레이어가 죽으면 truncate된 뒤쪽 지식이 통째로 접근 불가가 된다
+      - Discovery Map이 자동으로 갱신되어 너무 길어진다
+      - 에이전트가 메모리를 읽지 않고도 답한다
     answer: 1
-    explanation: "인덱스 완전성을 포기한 대가로 검색 레이어가 단일 장애점이 된다. 검색이 죽으면 truncate된 영역은 사실상 사라진 것과 같다."
+    explanation: 인덱스 완전성을 포기한 대가로 검색 레이어가 단일 장애점이 된다. 검색이 죽으면 truncate된 영역은 사실상 사라진 것과 같다.
 ---
 
 메모리 인덱스에는 오랫동안 **200줄 상한**이 걸려 있었다. 한 RIBs/ReactorKit iOS 개발 하네스의 `MEMORY.md`는 항목이 쌓일수록 길어졌고, 세션 시작 시 자동 주입되는 이 파일이 너무 길어지면 컨텍스트 윈도우 앞부분에서 **truncate**돼 뒤쪽 항목이 통째로 잘려나갈 것을 우려했다. 그래서 "200줄을 넘으면 오래된 항목을 합치거나 지운다"는 정책으로 인덱스를 강제로 짧게 유지했다.

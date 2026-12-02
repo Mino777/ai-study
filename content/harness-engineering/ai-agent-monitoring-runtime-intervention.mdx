@@ -1,26 +1,30 @@
 ---
-title: "AI 에이전트 모니터링을 위한 런타임 개입"
+title: AI 에이전트 모니터링을 위한 런타임 개입
 category: harness-engineering
-date: "2026-05-21"
+date: '2026-05-21'
 tags:
   - blake-crosley
   - harness-engineering
 confidence: 2
-last_verified: "2026-06-03"
+last_verified: '2026-06-03'
 status: complete
-applicable_to: ["any"]
-connections: []
-description: "AI 에이전트 모니터링이 단순히 관찰에 그치지 않고, 결정적인 오류 발생 시 실시간으로 에이전트 동작에 '런타임 개입'할 수 있어야 함을 주장합니다."
+applicable_to:
+  - any
+connections:
+  - harness-engineering/mid-session-cutover-stale-agent-registry
+description: >-
+  AI 에이전트 모니터링이 단순히 관찰에 그치지 않고, 결정적인 오류 발생 시 실시간으로 에이전트 동작에 '런타임 개입'할 수 있어야 함을
+  주장합니다.
 generated_by: gemini
 quiz:
-  - question: "이 엔트리의 핵심 개념을 가장 잘 설명하는 것은?"
+  - question: 이 엔트리의 핵심 개념을 가장 잘 설명하는 것은?
     choices:
-      - "이론적 프레임워크만 제시"
-      - "실무 코드와 적용 사례 기반 패턴"
-      - "학술 논문 요약"
-      - "도구 사용법 튜토리얼"
+      - 이론적 프레임워크만 제시
+      - 실무 코드와 적용 사례 기반 패턴
+      - 학술 논문 요약
+      - 도구 사용법 튜토리얼
     answer: 1
-    explanation: "Blake Crosley 블로그는 실무 경험 기반 패턴을 중시한다."
+    explanation: Blake Crosley 블로그는 실무 경험 기반 패턴을 중시한다.
 ---
 
 > 이 엔트리는 Blake Crosley가 [블로그](https://blakecrosley.com/writing)에서 다룬 AI 에이전트 런타임 개입(runtime intervention) 논의를 정독하고 핵심을 추출한 것이다. ("Runtime Defense for Tool-Augmented Agents", "Self-Governing Agents: Runtime Constitutions" 등 일련의 글)

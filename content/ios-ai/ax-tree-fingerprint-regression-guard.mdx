@@ -1,6 +1,6 @@
 ---
-title: "AX-tree Fingerprint 회귀 가드 — 픽셀 diff와 직교한 UI 구조 회귀 감지"
-description: "swift-snapshot-testing 픽셀 diff와 직교한 축으로 라벨/타입/계층 회귀 감지. 1초 미만 CI 게이트."
+title: AX-tree Fingerprint 회귀 가드 — 픽셀 diff와 직교한 UI 구조 회귀 감지
+description: swift-snapshot-testing 픽셀 diff와 직교한 축으로 라벨/타입/계층 회귀 감지. 1초 미만 CI 게이트.
 category: ios-ai
 date: '2026-05-22'
 tags:
@@ -13,8 +13,9 @@ tags:
   - xcodebuildmcp
 confidence: 4
 status: complete
-last_verified: "2026-06-03"
-applicable_to: ["any"]
+last_verified: '2026-06-03'
+applicable_to:
+  - any
 generated_by: human
 connections:
   - ios-ai/ios-ai-journal-012-ui-test-smoke-forensic-split
@@ -22,31 +23,43 @@ connections:
   - ios-ai/ios-ai-journal-024-forensic-blockers-verify-installed-app
   - ios-ai/ios-ai-code-quality-test-strategy
   - evaluation/numeric-execution-evidence
+  - ios-ai/ios-ai-journal-027-swiftui-outer-clip-uikit-intrinsic-kills-overlays
 quiz:
-  - question: "swift-snapshot-testing의 perceptual 픽셀 diff와 AX-tree fingerprint가 '직교한다'고 부르는 이유는?"
+  - question: >-
+      swift-snapshot-testing의 perceptual 픽셀 diff와 AX-tree fingerprint가 '직교한다'고
+      부르는 이유는?
     choices:
-      - "둘 다 같은 회귀를 잡는 중복 도구이기 때문"
-      - "픽셀 diff는 색/위치/폰트 변화를 잡고, AX-tree는 라벨/타입/계층 변화를 잡아 검출축이 겹치지 않음"
-      - "AX-tree가 픽셀 diff를 완전히 대체할 수 있기 때문"
-      - "둘 다 swift-snapshot-testing 패키지의 일부이기 때문"
+      - 둘 다 같은 회귀를 잡는 중복 도구이기 때문
+      - '픽셀 diff는 색/위치/폰트 변화를 잡고, AX-tree는 라벨/타입/계층 변화를 잡아 검출축이 겹치지 않음'
+      - AX-tree가 픽셀 diff를 완전히 대체할 수 있기 때문
+      - 둘 다 swift-snapshot-testing 패키지의 일부이기 때문
     answer: 1
-    explanation: "두 도구는 서로 다른 축의 회귀를 본다. 픽셀 diff는 시각적 변화(색, 폰트, 위치, 사이즈), AX-tree는 구조적 변화(라벨 변경, 요소 누락, 새 요소). 한 축의 변화는 다른 축의 변화 없이도 일어날 수 있다 — 그래서 둘을 함께 둬야 커버리지가 완성된다."
-  - question: "AX-tree fingerprint 파일을 git 추적이 아니라 `.gitignore`로 처리하는 1차 근거는?"
+    explanation: >-
+      두 도구는 서로 다른 축의 회귀를 본다. 픽셀 diff는 시각적 변화(색, 폰트, 위치, 사이즈), AX-tree는 구조적 변화(라벨
+      변경, 요소 누락, 새 요소). 한 축의 변화는 다른 축의 변화 없이도 일어날 수 있다 — 그래서 둘을 함께 둬야 커버리지가
+      완성된다.
+  - question: AX-tree fingerprint 파일을 git 추적이 아니라 `.gitignore`로 처리하는 1차 근거는?
     choices:
-      - "파일이 너무 커서 저장소가 비대해진다"
-      - "팀원마다 시뮬레이터 환경/iOS 버전이 다를 수 있어 *로컬 baseline*이 회귀 의도와 더 맞는다"
-      - "Apple 가이드라인이 그렇게 요구한다"
-      - "Xcode가 자동으로 무시한다"
+      - 파일이 너무 커서 저장소가 비대해진다
+      - 팀원마다 시뮬레이터 환경/iOS 버전이 다를 수 있어 *로컬 baseline*이 회귀 의도와 더 맞는다
+      - Apple 가이드라인이 그렇게 요구한다
+      - Xcode가 자동으로 무시한다
     answer: 1
-    explanation: "fingerprint는 *내 머신에서 의도된 상태*의 스냅샷이다. CI/팀 baseline으로 쓰려면 별도 정책(예: PR의 정상 상태를 baseline 아티팩트로 업로드)이 필요하다. 첫 단계는 로컬 baseline + 의도된 변경 시 save로 갱신 패턴이 단순하다."
-  - question: "fingerprint 정규화에서 좌표(x/y/width/height)를 의도적으로 제외한 이유는?"
+    explanation: >-
+      fingerprint는 *내 머신에서 의도된 상태*의 스냅샷이다. CI/팀 baseline으로 쓰려면 별도 정책(예: PR의 정상
+      상태를 baseline 아티팩트로 업로드)이 필요하다. 첫 단계는 로컬 baseline + 의도된 변경 시 save로 갱신 패턴이
+      단순하다.
+  - question: fingerprint 정규화에서 좌표(x/y/width/height)를 의도적으로 제외한 이유는?
     choices:
-      - "좌표 추출이 너무 느려서"
-      - "좌표 변화는 레이아웃 회귀의 핵심이라 반드시 포함해야 한다"
-      - "구조 변화만 보려면 좌표는 노이즈 — 디바이스/방향/Dynamic Type에 따라 매번 바뀜"
-      - "Apple Accessibility API가 좌표를 반환하지 않는다"
+      - 좌표 추출이 너무 느려서
+      - 좌표 변화는 레이아웃 회귀의 핵심이라 반드시 포함해야 한다
+      - 구조 변화만 보려면 좌표는 노이즈 — 디바이스/방향/Dynamic Type에 따라 매번 바뀜
+      - Apple Accessibility API가 좌표를 반환하지 않는다
     answer: 2
-    explanation: "이 fingerprint의 목적은 '구조' 회귀 감지다. 좌표는 디바이스 사이즈, 회전, 큰 글씨 설정 등에 따라 매번 달라져서 false positive 폭증의 원인이 된다. 좌표 회귀가 필요하면 별도 픽셀 diff 또는 레이아웃 전용 fingerprint를 둬야 한다."
+    explanation: >-
+      이 fingerprint의 목적은 '구조' 회귀 감지다. 좌표는 디바이스 사이즈, 회전, 큰 글씨 설정 등에 따라 매번 달라져서
+      false positive 폭증의 원인이 된다. 좌표 회귀가 필요하면 별도 픽셀 diff 또는 레이아웃 전용 fingerprint를
+      둬야 한다.
 ---
 
 > **iOS UI 회귀 감지의 두 번째 축**. swift-snapshot-testing의 픽셀 diff(visual regression)와 직교하는 *구조* 회귀 감지 패턴. AX-tree(Accessibility tree)를 정규화 — 라벨/타입/계층만 추출 → reference 저장 → 다음 회귀에서 diff. 픽셀 무관, 1초 미만 CI 게이트.

@@ -12,6 +12,7 @@ applicable_to:
   - any
 connections:
   - ios-ai/foundation-models-custom-adapters-ios
+  - ios-ai/apple-foundation-models-on-device-llm
 description: >-
   Core ML을 사용하여 Apple Neural Engine에서 모델을 효율적으로 실행하는 데 필요한 실제 온디바이스 추론 패턴을
   설명합니다.
@@ -24,7 +25,9 @@ quiz:
       - 모델 추론 직전 매 프레임마다
       - App Store 심사 단계에서 자동으로
     answer: 1
-    explanation: 변환은 coremltools를 통해 개발 환경에서 단 한 번 수행하는 빌드 타임 툴링 작업이다. 사용자 기기에서 런타임에 하지 않는다.
+    explanation: >-
+      변환은 coremltools를 통해 개발 환경에서 단 한 번 수행하는 빌드 타임 툴링 작업이다. 사용자 기기에서 런타임에 하지
+      않는다.
   - question: 실시간 카메라 필터(60fps)처럼 매 프레임을 처리해야 하는 기능의 지연 시간 예산은?
     choices:
       - 16ms 이내 (전처리·추론·후처리·렌더링 포함)
@@ -32,7 +35,9 @@ quiz:
       - 1초 이내
       - 예산 없음 (백그라운드 처리)
     answer: 0
-    explanation: 60fps 실시간 UI는 프레임당 약 16ms 예산을 가지며, 이 안에 전처리·추론·후처리·UI 렌더링이 모두 들어가야 한다. MobileNetV3급 소형 모델이 적합하다.
+    explanation: >-
+      60fps 실시간 UI는 프레임당 약 16ms 예산을 가지며, 이 안에 전처리·추론·후처리·UI 렌더링이 모두 들어가야 한다.
+      MobileNetV3급 소형 모델이 적합하다.
   - question: 대부분의 비전 모델에서 속도와 정확도의 균형점으로 권장되는 양자화 수준은?
     choices:
       - Float32 (원본 유지)
@@ -40,7 +45,9 @@ quiz:
       - INT8
       - INT4
     answer: 2
-    explanation: INT8은 Float32 대비 크기 1/4, Neural Engine에서 2-4배 속도를 내면서 정확도 손실이 작아 대부분의 비전 모델에서 좋은 균형점이다. INT4는 LLM 등 거대 모델용으로 정확도 손실이 크다.
+    explanation: >-
+      INT8은 Float32 대비 크기 1/4, Neural Engine에서 2-4배 속도를 내면서 정확도 손실이 작아 대부분의 비전
+      모델에서 좋은 균형점이다. INT4는 LLM 등 거대 모델용으로 정확도 손실이 크다.
 ---
 
 > 이 엔트리는 Blake Crosley의 [Core ML On-Device Inference: The Patterns That Actually Ship](https://blakecrosley.com/blog/core-ml-on-device-inference)를 정독하고 핵심을 추출한 것이다.

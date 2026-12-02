@@ -1,8 +1,10 @@
 ---
-title: "iOS 저널 026 — 빌드 인프라가 통째로 죽어도 검증은 계속: 설치된 앱 번들 fixture in-place 편집으로 rebuild 0회 풀사이클"
+title: >-
+  iOS 저널 026 — 빌드 인프라가 통째로 죽어도 검증은 계속: 설치된 앱 번들 fixture in-place 편집으로 rebuild 0회
+  풀사이클
 category: ios-ai
 series: ios-ai-journal
-date: "2026-06-09"
+date: '2026-06-09'
 tags:
   - ios-harness-journal
   - verification
@@ -13,43 +15,61 @@ tags:
   - fallback
   - grounded-verify
 confidence: 4
-last_verified: "2026-06-09"
-applicable_to: ["ios"]
+last_verified: '2026-06-09'
+applicable_to:
+  - ios
 connections:
   - ios-ai/ios-ai-journal-024-forensic-blockers-verify-installed-app
   - ios-ai/ios-ai-journal-022-worker-derived-data-isolation
-  - harness-engineering/harness-journal-037-verify-context-domino-role-boundary-preemptive-clear
+  - >-
+    harness-engineering/harness-journal-037-verify-context-domino-role-boundary-preemptive-clear
+  - ios-ai/cli-verify-build-deriveddata-isolation-two-incidents
+  - ios-ai/ios-ai-journal-027-swiftui-outer-clip-uikit-intrinsic-kills-overlays
+  - ios-ai/ios-ai-journal-028-simulator-only-bypass-blind-spot
+  - ios-ai/ios-ai-journal-029-dto-silent-nil-fixture-self-confirm-third-oracle
 status: complete
 type: entry
 description: >-
-  SPM resolve 무한 hang + 빌드 MCP 전역 disconnect로 빌드가 전혀 안 되는 상황에서,
-  이미 설치된 앱의 번들 내부 mock fixture를 in-place로 편집해 시나리오를 토글하고,
-  simctl launch + 별도 시뮬레이터 자동화 MCP로 rebuild 없이 여러 기능 요구사항을 풀사이클 grounded 검증한 기록.
+  SPM resolve 무한 hang + 빌드 MCP 전역 disconnect로 빌드가 전혀 안 되는 상황에서, 이미 설치된 앱의 번들 내부
+  mock fixture를 in-place로 편집해 시나리오를 토글하고, simctl launch + 별도 시뮬레이터 자동화 MCP로
+  rebuild 없이 여러 기능 요구사항을 풀사이클 grounded 검증한 기록.
 quiz:
-  - question: "SPM resolve가 무한 hang하고 빌드 도구가 전역 disconnect돼 앱을 새로 빌드할 수 없다. 그런데 앱은 이미 시뮬레이터에 설치돼 있다. 검증을 계속할 수 있는 이유는?"
+  - question: >-
+      SPM resolve가 무한 hang하고 빌드 도구가 전역 disconnect돼 앱을 새로 빌드할 수 없다. 그런데 앱은 이미
+      시뮬레이터에 설치돼 있다. 검증을 계속할 수 있는 이유는?
     choices:
-      - "빌드 없이는 아무 검증도 불가능하다"
-      - "검증에 필요한 건 '새 바이너리'가 아니라 '특정 시나리오의 앱 상태'이고, 이미 설치된 바이너리에 시나리오를 주입할 다른 경로(번들 내 mock fixture 편집)가 있기 때문"
-      - "simctl이 자동으로 앱을 재빌드하기 때문"
-      - "hang은 무시하면 되기 때문"
+      - 빌드 없이는 아무 검증도 불가능하다
+      - >-
+        검증에 필요한 건 '새 바이너리'가 아니라 '특정 시나리오의 앱 상태'이고, 이미 설치된 바이너리에 시나리오를 주입할 다른
+        경로(번들 내 mock fixture 편집)가 있기 때문
+      - simctl이 자동으로 앱을 재빌드하기 때문
+      - hang은 무시하면 되기 때문
     answer: 1
-    explanation: "빌드는 검증의 수단이지 목적이 아니다. 목적은 '이 시나리오에서 화면이 맞나'이고, 코드 변경이 없다면 시나리오 주입은 번들 리소스 편집으로도 가능하다. 수단이 막혔을 때 목적을 다시 보는 게 핵심."
-  - question: "설치된 앱의 번들 내부 mock fixture를 in-place 편집하는 것이 '코드를 고쳐 재빌드'와 근본적으로 다른 점은?"
+    explanation: >-
+      빌드는 검증의 수단이지 목적이 아니다. 목적은 '이 시나리오에서 화면이 맞나'이고, 코드 변경이 없다면 시나리오 주입은 번들 리소스
+      편집으로도 가능하다. 수단이 막혔을 때 목적을 다시 보는 게 핵심.
+  - question: 설치된 앱의 번들 내부 mock fixture를 in-place 편집하는 것이 '코드를 고쳐 재빌드'와 근본적으로 다른 점은?
     choices:
-      - "더 위험하다"
-      - "번들 리소스(JSON 등)는 컴파일 산출물이 아니라 데이터라, 앱 재빌드 없이 파일만 바꿔도 다음 실행 때 그 데이터가 로드되기 때문"
-      - "차이 없다"
-      - "번들은 편집할 수 없다"
+      - 더 위험하다
+      - >-
+        번들 리소스(JSON 등)는 컴파일 산출물이 아니라 데이터라, 앱 재빌드 없이 파일만 바꿔도 다음 실행 때 그 데이터가 로드되기
+        때문
+      - 차이 없다
+      - 번들은 편집할 수 없다
     answer: 1
-    explanation: "Swift 코드 변경은 컴파일이 필요하지만, 번들에 담긴 JSON fixture는 런타임에 읽는 데이터다. 데이터만 바꾸면 재빌드 없이 시나리오가 바뀐다. 단, 이건 '코드 로직 검증'이 아니라 '데이터에 따른 화면 검증'에 한정된다."
-  - question: "이 우회 검증이 절대 대체할 수 없는 것은?"
+    explanation: >-
+      Swift 코드 변경은 컴파일이 필요하지만, 번들에 담긴 JSON fixture는 런타임에 읽는 데이터다. 데이터만 바꾸면 재빌드
+      없이 시나리오가 바뀐다. 단, 이건 '코드 로직 검증'이 아니라 '데이터에 따른 화면 검증'에 한정된다.
+  - question: 이 우회 검증이 절대 대체할 수 없는 것은?
     choices:
-      - "화면 레이아웃 확인"
-      - "시나리오별 데이터 표시 확인"
-      - "코드 로직 자체의 변경 검증 — 로직을 고쳤다면 반드시 재빌드해야 그 변경이 바이너리에 반영된다"
-      - "스크린샷 캡처"
+      - 화면 레이아웃 확인
+      - 시나리오별 데이터 표시 확인
+      - 코드 로직 자체의 변경 검증 — 로직을 고쳤다면 반드시 재빌드해야 그 변경이 바이너리에 반영된다
+      - 스크린샷 캡처
     answer: 2
-    explanation: "번들 fixture 편집은 '기존 바이너리 + 새 데이터'다. 코드 로직을 바꿨다면 그 변경은 재빌드 전까지 바이너리에 없다. 이 우회는 '코드는 그대로, 데이터 시나리오만 바뀌는' 검증에만 유효하다."
+    explanation: >-
+      번들 fixture 편집은 '기존 바이너리 + 새 데이터'다. 코드 로직을 바꿨다면 그 변경은 재빌드 전까지 바이너리에 없다. 이
+      우회는 '코드는 그대로, 데이터 시나리오만 바뀌는' 검증에만 유효하다.
 ---
 
 ## 들어가며

@@ -1,8 +1,10 @@
 ---
-title: "iOS 저널 029 — 키 한 글자가 조용히 nil이 된다: CodingKeys 부재 DTO의 silent fallback과 fixture self-confirm 함정"
+title: >-
+  iOS 저널 029 — 키 한 글자가 조용히 nil이 된다: CodingKeys 부재 DTO의 silent fallback과 fixture
+  self-confirm 함정
 category: ios-ai
 series: ios-ai-journal
-date: "2026-06-16"
+date: '2026-06-16'
 tags:
   - ios-harness-journal
   - codable
@@ -13,43 +15,57 @@ tags:
   - source-of-truth
   - parity
 confidence: 5
-last_verified: "2026-06-16"
-applicable_to: ["ios"]
+last_verified: '2026-06-16'
+applicable_to:
+  - ios
 connections:
   - context-engineering/api-contract-as-3-client-source-of-truth
   - ios-ai/ios-ai-journal-026-no-build-fullcycle-verify-inplace-bundle-fixture
   - ios-ai/ios-ai-journal-028-simulator-only-bypass-blind-spot
+  - harness-engineering/automating-full-sdlc-plan-to-qa-honest-retrospective
 status: complete
 type: entry
 description: >-
-  CodingKeys 없이 plain JSONDecoder를 쓰는 optional DTO는 서버 키가 한 글자만 달라도
-  에러 없이 조용히 nil로 fallback한다. 그런데 fixture와 DTO를 같은 개발자가 독립 검증 없이 쓰면
-  틀린 키가 양쪽에서 self-confirm해 컴파일·mock QA를 모두 통과한다. 제3의 오라클(규격서/실응답/AOS)이 필요하다.
+  CodingKeys 없이 plain JSONDecoder를 쓰는 optional DTO는 서버 키가 한 글자만 달라도 에러 없이 조용히
+  nil로 fallback한다. 그런데 fixture와 DTO를 같은 개발자가 독립 검증 없이 쓰면 틀린 키가 양쪽에서
+  self-confirm해 컴파일·mock QA를 모두 통과한다. 제3의 오라클(규격서/실응답/AOS)이 필요하다.
 quiz:
-  - question: "CodingKeys를 안 쓴 optional 프로퍼티 DTO에서, 서버가 보내는 키가 코드가 기대하는 키와 한 글자 다르면 무슨 일이 일어나나?"
+  - question: >-
+      CodingKeys를 안 쓴 optional 프로퍼티 DTO에서, 서버가 보내는 키가 코드가 기대하는 키와 한 글자 다르면 무슨 일이
+      일어나나?
     choices:
-      - "디코딩 에러가 발생해 즉시 잡힌다"
-      - "에러 없이 그 프로퍼티가 조용히 nil이 되고, 앱은 nil/기본값 fallback으로 아무 일 없는 듯 동작한다"
-      - "앱이 크래시한다"
-      - "서버가 요청을 거부한다"
+      - 디코딩 에러가 발생해 즉시 잡힌다
+      - '에러 없이 그 프로퍼티가 조용히 nil이 되고, 앱은 nil/기본값 fallback으로 아무 일 없는 듯 동작한다'
+      - 앱이 크래시한다
+      - 서버가 요청을 거부한다
     answer: 1
-    explanation: "optional은 키가 없으면 nil이 정상 동작이다. plain decode는 '기대한 키가 없음'과 '값이 원래 nil'을 구분하지 못해, 오타난 키는 조용히 nil이 된다. 에러가 없어서 가장 잡기 어렵다."
-  - question: "fixture(mock JSON)와 DTO를 같은 개발자가 독립 오라클 없이 작성하면 생기는 'self-confirm' 함정이란?"
+    explanation: >-
+      optional은 키가 없으면 nil이 정상 동작이다. plain decode는 '기대한 키가 없음'과 '값이 원래 nil'을
+      구분하지 못해, 오타난 키는 조용히 nil이 된다. 에러가 없어서 가장 잡기 어렵다.
+  - question: fixture(mock JSON)와 DTO를 같은 개발자가 독립 오라클 없이 작성하면 생기는 'self-confirm' 함정이란?
     choices:
-      - "fixture가 자동으로 검증된다"
-      - "개발자가 틀린 키를 DTO와 fixture 양쪽에 똑같이 쓰면, mock에서는 두 틀린 키가 일치해 값이 잘 들어와 통과하고, 실서버(올바른 키)에서만 nil이 되어 버그가 mock QA를 통과한다"
-      - "fixture와 DTO는 항상 일치한다"
-      - "self-confirm은 좋은 것이다"
+      - fixture가 자동으로 검증된다
+      - >-
+        개발자가 틀린 키를 DTO와 fixture 양쪽에 똑같이 쓰면, mock에서는 두 틀린 키가 일치해 값이 잘 들어와 통과하고,
+        실서버(올바른 키)에서만 nil이 되어 버그가 mock QA를 통과한다
+      - fixture와 DTO는 항상 일치한다
+      - self-confirm은 좋은 것이다
     answer: 1
-    explanation: "틀린 키라도 DTO와 fixture가 서로 같으면 mock 디코딩은 성공한다. 둘 다 같은 사람이 같은 오해로 썼으니 서로를 확증(self-confirm)한다. 실서버의 올바른 키와 만나야 비로소 어긋난다."
-  - question: "이 self-confirm을 깨는 유일한 방법은?"
+    explanation: >-
+      틀린 키라도 DTO와 fixture가 서로 같으면 mock 디코딩은 성공한다. 둘 다 같은 사람이 같은 오해로 썼으니 서로를
+      확증(self-confirm)한다. 실서버의 올바른 키와 만나야 비로소 어긋난다.
+  - question: 이 self-confirm을 깨는 유일한 방법은?
     choices:
-      - "fixture를 더 많이 만든다"
-      - "DTO/fixture 밖의 제3 오라클(swagger 규격서·실서버 응답·다른 플랫폼 구현)과 키를 대조하고, CodingKeys를 명시해 키 불일치가 조용히 넘어가지 않게 한다"
-      - "optional을 non-optional로 바꾼다"
-      - "디코더를 교체한다"
+      - fixture를 더 많이 만든다
+      - >-
+        DTO/fixture 밖의 제3 오라클(swagger 규격서·실서버 응답·다른 플랫폼 구현)과 키를 대조하고,
+        CodingKeys를 명시해 키 불일치가 조용히 넘어가지 않게 한다
+      - optional을 non-optional로 바꾼다
+      - 디코더를 교체한다
     answer: 1
-    explanation: "같은 사람이 쓴 두 자료(DTO·fixture)는 서로를 확증할 뿐 진실을 알려주지 못한다. 진실은 제3의 독립 오라클(규격서/실응답/타 플랫폼)에만 있다. 거기에 대조하고 CodingKeys로 키를 못박아야 self-confirm이 깨진다."
+    explanation: >-
+      같은 사람이 쓴 두 자료(DTO·fixture)는 서로를 확증할 뿐 진실을 알려주지 못한다. 진실은 제3의 독립
+      오라클(규격서/실응답/타 플랫폼)에만 있다. 거기에 대조하고 CodingKeys로 키를 못박아야 self-confirm이 깨진다.
 ---
 
 ## 들어가며
