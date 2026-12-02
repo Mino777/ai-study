@@ -2,7 +2,7 @@
 
 > 면접 답변용. 5년차 iOS 엔지니어 본인이 **"AI로 팀 iOS 개발을 자동화하는 하네스를 직접 설계·운영"**한 스토리.
 > 대상: 전국 단위 카셰어링/모빌리티 iOS 앱 팀. 하네스는 Claude Code 플러그인 기반 iOS 개발 자동화 하네스.
-> repo owner. 실측 규모: 박제 579개 / 솔루션 152개 / 회고 58개 / 스킬 59개 / 에이전트 17개 / 훅 ~46개 / 스크립트 176개 / plugin v1.13.x. 약 3.5개월 지속 운영.
+> repo owner. 실측 규모(2026-12-02, 수치 SoT는 `../HARNESS-METRICS.md`): 박제 1,161개 / 솔루션 152개 / 회고 59개 / 스킬 74개 / 에이전트 19개 / 훅 50개+ / 스크립트 300개+(08-03 기준 310) / plugin v1.13.x(미재측정). 2026-04-10 도입 후 약 7.5개월 지속 운영.
 
 ---
 
@@ -15,7 +15,7 @@
 "AI 코딩 데모는 대부분 toy repo에서 끝나잖아요. 저는 RIBs 기반 대규모 상용 앱, 그것도 PR 리뷰 게이트조차 없는 환경에 에이전트를 실제로 태웠습니다. 그래서 회귀를 막는 게이트 훅, 팀 공유 메모리, 자기개선 루프를 갖춘 하네스를 repo owner로 설계·운영했어요."
 
 **변형 3 (임팩트 지향형)**
-"실제 사고에서 역산한 40개 넘는 가드 훅과 579개의 팀 공유 '박제'로, AI 에이전트가 같은 실수를 구조적으로 두 번 못 하게 만드는 자기개선형 iOS 개발 하네스를 만들었습니다. 3.5개월간 혼자 운영하면서 도구 자체를 semver 제품처럼 버전 관리했고요."
+"실제 사고에서 역산한 40개 넘는 가드 훅과 1,100개 넘는 팀 공유 '박제'로, AI 에이전트가 같은 실수를 구조적으로 두 번 못 하게 만드는 자기개선형 iOS 개발 하네스를 만들었습니다. 7개월 넘게 혼자 운영하면서 도구 자체를 semver 제품처럼 버전 관리했고요."
 
 ---
 
@@ -25,7 +25,7 @@
 
 배경은 이래요. 저희 앱은 RIBs + ReactorKit 기반 대규모 레거시고, PR 리뷰 게이트 없이 통합 브랜치에 바로 머지·푸시하는 워크플로예요. 여기에 코딩 에이전트를 태우면 silent-nil 같은 사고 — 서버 필드명이 한 글자 달라도 에러 0으로 조용히 nil이 들어가서 컴파일·mock QA·diff 다 통과하고 실서버에서만 터지는 유형 — 이런 게 그대로 배포됩니다.
 
-그래서 세 층으로 설계했어요. **지식층**은 에이전트가 겪은 실패·버그·해결책을 마크다운 '박제'로 저장하는데, 개인 로컬이 아니라 MCP 서버가 자동으로 PR을 만들고 squash auto-merge까지 해서 팀 전원 세션에 즉시 공유됩니다. 현재 579개 쌓였고요. **실행층**은 스킬 59개·서브에이전트 17개가 얇은 진입점이고, 실제 무게는 176개 스크립트와 시맨틱 코드 검색 엔진에 있어요. **강제층**은 라이프사이클 훅 46개가 위험한 동작을 코드로 차단합니다.
+그래서 세 층으로 설계했어요. **지식층**은 에이전트가 겪은 실패·버그·해결책을 마크다운 '박제'로 저장하는데, 개인 로컬이 아니라 MCP 서버가 자동으로 PR을 만들고 squash auto-merge까지 해서 팀 전원 세션에 즉시 공유됩니다. 현재 1,100개 넘게 쌓였고요. **실행층**은 스킬 74개·서브에이전트 19개가 얇은 진입점이고, 실제 무게는 300개 넘는 스크립트와 시맨틱 코드 검색 엔진에 있어요. **강제층**은 50개 넘는 라이프사이클 훅이 위험한 동작을 코드로 차단합니다.
 
 핵심은 자기개선 루프예요. 같은 실패가 반복되면 박제 → CLAUDE.md 룰 → 훅 코드 게이트 → ADR 순으로 점점 강한 가드로 승격됩니다. 실패가 자동으로 시스템의 방어 코드가 되는 구조죠."
 
@@ -49,7 +49,7 @@
 
 **첫째, 탐색 비용.** 에이전트가 맨손 grep→read 루프를 돌면 느리고 환각도 나요. 그래서 캐시+시맨틱 기반 전용 코드 검색 도구를 만들어서 위치 특정을 0.1~0.5초로 줄이고, '검색 0건은 기능 부재가 아니다'를 하드 룰로 박았습니다. BLE 기능을 '없다'고 두 번 오답한 사고에서 나온 규칙이에요.
 
-**둘째, 팀 지식 유실.** 한 사람의 세션이 배운 걸 다른 팀원이 못 씁니다. 그래서 메모리를 git PR로 자동 커밋하는 시스템을 만들었어요. 지금 579개 박제가 쌓였고, 이게 이 프로젝트의 심장입니다.
+**둘째, 팀 지식 유실.** 한 사람의 세션이 배운 걸 다른 팀원이 못 씁니다. 그래서 메모리를 git PR로 자동 커밋하는 시스템을 만들었어요. 지금 1,100개 넘는 박제가 쌓였고, 이게 이 프로젝트의 심장입니다.
 
 **셋째, 프로덕션 회귀.** 리뷰 게이트 없이 바로 머지하는 환경이라 회귀 방어선이 필요했어요. 과거 실제 사고 — 하드코딩 환경키, mock 프로덕션 유출, silent-nil — 에서 역산한 시그니처를, 이번 diff에 추가된 라인에만 스캔하는 배포 게이트를 만들었습니다. silent-nil은 저희 DTO 191개 중 123개, 64%가 CodingKeys가 없어서 실측으로 심각했던 문제였는데, 3-오라클 대조 + 디코드 라운드트립 테스트로 구조적으로 차단했어요.
 
@@ -75,10 +75,10 @@
 
   ┌─────────────────────────── ① 지식층 (Knowledge) ──────────────────────────┐
   │                                                                            │
-  │   memory/*.md (박제 579)          docs/                                     │
-  │   ├ feedback 374 (실패경험)        ├ solutions 152 (문제해결)               │
-  │   ├ reference 159                  ├ retros 58 (회고)                        │
-  │   └ project 44                     └ adr 19 (아키텍처 결정)                  │
+  │   memory/*.md (박제 1,161)          docs/                                   │
+  │   ├ feedback 792 (실패경험)        ├ solutions 152 (문제해결)               │
+  │   ├ reference 293                  ├ retros 59 (회고)                        │
+  │   └ project 74                     └ adr 22 (아키텍처 결정)                  │
   │        │                                                                    │
   │        │  MEMORY.md ≤200줄 인덱스 (canonical 허브 + JIT discovery)          │
   │        ▼                                                                    │
@@ -106,7 +106,7 @@
   │   │  · Generator-Critic 분리 (구현자 ≠ 독립 감사자, 2중 안전)           │   │
   │   │  · 반증우선 검증 (agreement bias 회피)                              │   │
   │   └─────────────────────────────────────────────────────────────────────┘   │
-  │   ┌── Skills 59 (얇은 워크플로 진입점) ─► Scripts 176 (실제 엔진) ────────┐  │
+  │   ┌── Skills 74 (얇은 워크플로 진입점) ─► Scripts 300+ (실제 엔진) ────────┐ │
   │   │  build-doctor · contract-audit · ship-radar · gate-1 · incident      │  │
   │   │  code-locate.sh (캐시+시맨틱, 환각0) · ask-bot.sh · codegraph        │  │
   │   └───────────────────────────────────────────────────────────────────────┘  │
@@ -115,7 +115,7 @@
                     라우팅 유도 │                        │ 게이트/가드
                               │                        ▼
   ┌──────────────────────── ③ 강제층 (Enforcement) ───────────────────────────┐
-  │   claude-hooks/ 46개 · exit code 규약: 0=silent, 1=재시도, 2=차단          │
+  │   claude-hooks/ 50+개 · exit code 규약: 0=silent, 1=재시도, 2=차단         │
   │                                                                            │
   │   SessionStart ─ 버전체크 · codegraph sync · wiki-index rebuild · 캐시예열  │
   │   PreToolUse   ─ [Write/Edit] file-protection: 시크릿+memory 직접편집 차단  │
@@ -154,7 +154,7 @@
 
 **② 실행층 — 얇은 진입점 + 무거운 엔진 (60초)**
 
-"실행층의 설계 원칙은 '얇은 진입점, 무거운 엔진'입니다. 스킬 59개랑 서브에이전트 17개는 진입점일 뿐이고, 실제 로직은 176개 스크립트에 있어요.
+"실행층의 설계 원칙은 '얇은 진입점, 무거운 엔진'입니다. 스킬 74개랑 서브에이전트 19개는 진입점일 뿐이고, 실제 로직은 300개 넘는 스크립트에 있어요.
 
 서브에이전트는 **모델별로 비용을 라우팅**합니다. 읽기 전용 룰 기반 작업 — 탐색, 코드 리뷰, UI 검증 — 은 저렴한 모델로. 다단계 추론이 필요한 구현은 중급 모델로. 아키텍처 판단만 최상위 모델로. 비용을 15배까지 줄였어요.
 
@@ -162,7 +162,7 @@
 
 **③ 강제층 — 규칙을 문서가 아닌 코드로 (60초)**
 
-"규칙을 CLAUDE.md에 적어두는 것만으로는 LLM이 깜빡합니다. 그래서 **행동 레벨로 강제**했어요. 라이프사이클 훅 46개가 배선돼 있고, exit code 규약이 0은 silent, 1은 재시도, 2는 차단입니다.
+"규칙을 CLAUDE.md에 적어두는 것만으로는 LLM이 깜빡합니다. 그래서 **행동 레벨로 강제**했어요. 라이프사이클 훅 50개 넘게 배선돼 있고, exit code 규약이 0은 silent, 1은 재시도, 2는 차단입니다.
 
 예를 들면 — 메모리 파일을 직접 편집하려 하면 차단하고 MCP를 강제합니다. 안 그러면 auto-PR 파이프라인을 우회해서 팀 동기화가 깨지거든요. AI가 실질 코드를 4줄 이상 추가했는데 '왜' 주석이 하나도 없으면 되돌립니다. 광역 grep 같은 footgun은 exit 2로 막고요. 서브에이전트가 빌드가 깨진 채로 '완료했다'고 거짓말하며 종료하면, 15줄짜리 bash 훅이 transcript 마지막 빌드 결과를 확인해서 차단합니다. 이게 '0토큰으로 done 거짓말 차단하는 최고 ROI'였어요.
 
@@ -172,7 +172,7 @@
 
 "전체를 관통하는 건 자기개선 루프입니다. 같은 결함이 반복되면 격상 사다리를 타요. 1회는 박제만, 2회는 에이전트에 인라인 박제, 3회는 운영룰 하드 룰, 4회는 아예 훅 코드로 게이트를 만들고, 그 후에도 재발하면 구조 ADR을 씁니다. 실패가 자동으로 시스템의 방어 코드가 되는 거예요.
 
-정리하면, 이건 toy가 아니라 실제 상용 앱에서, 리뷰 게이트도 없는 환경에 에이전트를 태우면서 회귀를 코드 레벨로 막은 실전 도입 사례입니다. 3.5개월간 혼자 설계·운영했고, 실사고에서 역산한 40개 넘는 가드와 579개 팀 공유 박제가 그 증거예요. 'AI 에이전트를 프로덕션에 어떻게 안전하게 태우나'라는 질문에 그대로 답이 되는 아티팩트라고 생각합니다."
+정리하면, 이건 toy가 아니라 실제 상용 앱에서, 리뷰 게이트도 없는 환경에 에이전트를 태우면서 회귀를 코드 레벨로 막은 실전 도입 사례입니다. 7개월 넘게 혼자 설계·운영했고, 실사고에서 역산한 40개 넘는 가드와 1,100개 넘는 팀 공유 박제가 그 증거예요. 'AI 에이전트를 프로덕션에 어떻게 안전하게 태우나'라는 질문에 그대로 답이 되는 아티팩트라고 생각합니다."
 
 ---
 
@@ -182,6 +182,6 @@
 
 The context: our app is a large RIBs-based codebase, and the team merges straight to the integration branch with no PR review gate. When you put an agent in that environment, failures like silent-nil — where a server field name is off by one character, so it silently decodes to nil with zero errors, passes compilation, passes mock QA, passes the diff, and only breaks in production — those ship straight through.
 
-So I designed it in three layers. The **knowledge layer** stores every failure and fix as a markdown 'memory,' but instead of staying local, an MCP server automatically opens a pull request and squash-merges it, so the whole team's sessions get it instantly — 579 of them so far. The **execution layer** routes 17 subagents by model cost — cheap models for read-only exploration, mid-tier for implementation, top-tier only for architecture calls. The **enforcement layer** wires 46 lifecycle hooks that block dangerous actions in code, not in docs.
+So I designed it in three layers. The **knowledge layer** stores every failure and fix as a markdown 'memory,' but instead of staying local, an MCP server automatically opens a pull request and squash-merges it, so the whole team's sessions get it instantly — over 1,100 of them so far. The **execution layer** routes 19 subagents by model cost — cheap models for read-only exploration, mid-tier for implementation, top-tier only for architecture calls. The **enforcement layer** wires 50+ lifecycle hooks that block dangerous actions in code, not in docs.
 
 The core is a self-improvement loop: when a failure recurs, it gets promoted up a ladder — memory, then a hard rule, then a hook-level code gate, then an ADR. Failures automatically become the system's own defense code. I ran it solo for about three and a half months and versioned the tooling itself like a real semver product. It's a complete, non-toy case study of putting agents into production safely."

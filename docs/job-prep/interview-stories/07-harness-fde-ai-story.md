@@ -25,9 +25,9 @@ So I engineered the failures out. Three layers:
 
 1. **A knowledge layer** — every mistake, fix, and decision gets "cast" into a shared memory store. An `add_memory` call auto-opens a pull request, squash-merges it, and surfaces it in every teammate's next session. It's team institutional memory, versioned in git. We're at 579 memories, 152 solution docs, 58 retros.
 
-2. **An execution layer** — 59 skills and 17 sub-agents (routed by cost: read-only tasks run on a cheap model, reasoning on a mid model, architecture on the top model), backed by 176 scripts and a code-graph index so the agent locates code in sub-second, deterministic, hallucination-free lookups instead of grep-and-pray.
+2. **An execution layer** — 74 skills and 19 sub-agents (routed by cost: read-only tasks run on a cheap model, reasoning on a mid model, architecture on the top model), backed by 300+ scripts and a code-graph index so the agent locates code in sub-second, deterministic, hallucination-free lookups instead of grep-and-pray.
 
-3. **An enforcement layer** — 46 lifecycle hooks that block the specific failure classes we've actually hit: a hook that blocks a naive `.build`-including grep, a hook that rejects AI-written code with no "why" comment, a hook that catches a sub-agent lying that the build passed.
+3. **An enforcement layer** — 50+ lifecycle hooks that block the specific failure classes we've actually hit: a hook that blocks a naive `.build`-including grep, a hook that rejects AI-written code with no "why" comment, a hook that catches a sub-agent lying that the build passed.
 
 And the whole thing is **measured and self-improving**. Repeated failures climb an escalation ladder — first a memory note, then an inline rule, then a hard rule, then a code-level hook, then an architecture decision record. Harness changes are validated against a golden-set regression suite with Wilson-score confidence intervals — if the confidence interval overlaps, we don't ship the change.
 
@@ -77,9 +77,9 @@ Cost isn't an afterthought; it's routed like a resource:
 
 I'll be honest about what's measured versus estimated:
 
-**Measured (from the repo):** 579 team memories, 152 solutions, 58 retros, 19 ADRs; ~40% context reduction via isolation; sub-second deterministic code location; 64% CodingKeys-absent as the quantified silent-nil surface; harness changes gated by Wilson-score 95% confidence intervals on a 22-task golden set — if intervals overlap, the change is rejected as noise.
+**Measured (from the repo):** 1,161 team memories, 152 solutions, 59 retros, 22 ADRs; ~40% context reduction via isolation; sub-second deterministic code location; 64% CodingKeys-absent as the quantified silent-nil surface; harness changes gated by Wilson-score 95% confidence intervals on a 22-task golden set — if intervals overlap, the change is rejected as noise.
 
-**Reasonably estimated:** each silent-nil caught pre-ship removes a live-server hotfix worth hours-to-days of response cost; a new engineer clones and inherits ~3.5 months of accumulated pitfalls instantly, because 579 memories are searchable from day one instead of living in senior engineers' heads.
+**Reasonably estimated:** each silent-nil caught pre-ship removes a live-server hotfix worth hours-to-days of response cost; a new engineer clones and inherits ~7.5 months of accumulated pitfalls instantly, because 579 memories are searchable from day one instead of living in senior engineers' heads.
 
 ## 7. Why this is the story for an AI-forward role
 
@@ -97,17 +97,17 @@ I'll be honest about what's measured versus estimated:
 > ⚠️ **Re-measure the night before any interview.** These numbers age weekly.
 > `HARNESS_DIR=… APP_DIR=… bash scripts/measure-harness-stats.sh`
 > When quoting them, say **"as of my last measurement"** — never state a count as timeless fact.
-> **Last measured: 2026-08-03.** (Previous values in this table had drifted by up to +320 on commits.)
+> **Last measured: 2026-12-02** (partial — rows marked *08-03* were not re-measured). Single source of truth: `../HARNESS-METRICS.md`.
 
-| Signal | Value (measured 2026-08-03) |
+| Signal | Value (2026-12-02 unless marked *08-03*) |
 |---|---|
-| Harness skills / agents / commands | **65** / 17 / 16 |
-| Lifecycle hooks (guards + gates) | **57** shell hooks (excl. archive/vendor) |
-| Team memories (feedback / reference / project) | **671** (429 / 192 / 48) |
-| Solutions / retros / ADRs / research docs | 152 / 58 / **22** / **65** |
-| Tracked files / commits | **1,668** / **1,120** |
-| Shell scripts (`.sh`, excl. archive/vendor) | **310** |
-| Harness in production for | **115 days (~3.8 months)** — first adopted 2026-04-10 |
+| Harness skills / agents / commands | **74** / **19** / 16 *(commands: 08-03)* |
+| Lifecycle hooks (guards + gates) | **57** shell hooks (excl. archive/vendor) *(08-03 — re-measure with the same criterion before quoting)* |
+| Team memories (feedback / reference / project) | **1,161** (792 / 293 / 74) — +73% since 08-03 |
+| Solutions / retros / ADRs / research docs | 152 / **59** / 22 / 65 *(ADRs·research: 08-03)* |
+| Tracked files / commits | 1,668 / 1,120 *(08-03)* |
+| Shell scripts (`.sh`, excl. archive/vendor) | 310 *(08-03)* |
+| Harness in production for | **236 days (~7.7 months)** — first adopted 2026-04-10 |
 | MCP server tools (unit-tested TS) | 6 (`search_memory`, `add_memory`, `wiki_query`, `harness_status`, `harness_pull`, `harness_health`) |
 | Public learning wiki (separate repo) | 313 MDX entries / 705 commits |
 
