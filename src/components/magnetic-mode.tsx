@@ -29,7 +29,8 @@ export function MagneticMode() {
   const rafRef = useRef<number>(0);
   const canvasRef = useRef<HTMLCanvasElement>(null);
 
-  const animate = useCallback(() => {
+  // 이름 붙인 함수식(tick)으로 자기 자신을 다음 프레임에 예약 — 선언 전 변수 참조(react-hooks/immutability) 회피
+  const animate = useCallback(function tick() {
     const mouse = mouseRef.current;
     const tracked = trackedRef.current;
 
@@ -107,7 +108,7 @@ export function MagneticMode() {
       t.el.style.transform = `translate(${t.currentX}px, ${t.currentY}px)`;
     }
 
-    rafRef.current = requestAnimationFrame(animate);
+    rafRef.current = requestAnimationFrame(tick);
   }, []);
 
   useEffect(() => {

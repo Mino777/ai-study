@@ -93,7 +93,7 @@ NEXT.md 는 "위키 콘텐츠 큐"만 담고 있었다.
 | MDX 엔트리 | **315** | 봇 파이프라인 8월 이후 정지, 수동 +2 |
 | 일방향 연결 | **0건** | 2026-12-02 105건 백필 (의미 대조: 본문·타 필드 변경 0) |
 | 테스트 | **96/96 통과** | vitest |
-| 린트 에러 | **13** | 20→13. 남은 12건은 `react-hooks/set-state-in-effect` (하이드레이션 패턴, 아래 P1) |
+| 린트 에러 | **0** (경고 37) | 20→0. `set-state-in-effect` 는 SSG 하이드레이션 패턴이라 warn 으로 조정(근거는 `eslint.config.mjs` 주석) |
 | npm audit | **7건 (high 5 · low 2)** | 12→7. critical(next) 해소. 남은 high 는 임베딩 스크립트용 `@xenova/transformers` 경로 |
 | job-prep lessons | **22개** | 2026-07-22 시작 |
 | SRS 카드 | **125장** | 2026-08-06 기준 |
@@ -109,8 +109,9 @@ NEXT.md 는 "위키 콘텐츠 큐"만 담고 있었다.
 ### P1 위키 유지보수 (급하지 않음 — job-prep 우선)
 
 - [x] ~~일방향 연결 105건 일괄 백필~~ — 2026-12-02 단독 커밋 완료. ⚠️ 이 스크립트는 frontmatter 를 통째로 재직렬화해서 diff 가 크게 나온다(105링크에 +1026/−575). 다음에 돌릴 땐 gray-matter 로 전후 의미 대조부터
-- [ ] **린트 `set-state-in-effect` 12건** — interview·stock·quiz·search-dialog·theme-toggle·toc. 대부분 마운트/localStorage 동기화라 `useSyncExternalStore` 또는 lazy init 으로 바꾸되 하이드레이션 불일치 확인 필요. 화면별로 나눠 진행
-- [ ] **`@xenova/transformers` → `@huggingface/transformers` 이전** — 남은 high 취약점 5건(protobufjs·sharp)의 출처. 서빙 앱엔 안 들어가지만 `embed-content`/`search` 가 쓰므로, 이전 후 `npm run embed-content` 재생성 + shadow-benchmark 로 검색 품질 비교
+- [ ] **린트 경고 `set-state-in-effect` 12건 (선택)** — 2026-12-02 error→warn. 고치려면 화면별로 `useSyncExternalStore` 전환 + 하이드레이션 불일치 확인
+- [ ] **🔴 JIT 검색 색인이 이 머신에 없음** — `public/embeddings.json` 미생성이라 `npm run search` 가 실패한다(세션 시작 훅이 경고). 개인 네트워크에서 `npm run embed-content` 1회 실행 필요. 회사 망은 SSL 검사 프록시 때문에 모델 다운로드 불가
+- [ ] **`@xenova/transformers` → `@huggingface/transformers@^4` 이전 (개인 네트워크에서)** — 남은 high 취약점 5건의 출처. 2026-12-02 시도: v4 로 바꾸면 audit 이 katex low 2건만 남는 것까지 확인. 하지만 회사 망에서는 모델을 못 받아 벡터 동일성 검증을 못 해서 되돌렸다. ⚠️ v2 는 기본이 양자화 모델(`model_quantized.onnx`), v3·v4 는 fp32 → 옮길 때 `pipeline(..., { dtype: "q8" })` 를 명시해야 기존 색인과 맞는다. 검증: 같은 문장 4개를 두 라이브러리로 임베딩해 cos≈1 확인 → `embed-content` 재생성 → shadow-benchmark
 - [ ] **mermaid 12 메이저 업그레이드** — katex low 2건. 렌더링 회귀 확인 필요
 - [ ] **`/stock` 페이지 CLAUDE.md 등재 판단** — `/resume`·`/interview` 는 등재됐는데 `/stock` 만 누락. 의도적 비공개인지 정책 판단 후 등재 또는 명시적 누락 처리
 - [ ] **next-patterns(3) 스킬 승격 검토** — N≥3 도달, 전용 check 스킬 부재. `/promote-solution` (github-actions 카테고리는 워크플로 삭제로 승격 대상에서 제외)

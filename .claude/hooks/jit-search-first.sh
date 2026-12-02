@@ -19,6 +19,9 @@ esac
 ROOT="${FILE_PATH%%/content/*}"
 [ -f "$ROOT/scripts/search.mjs" ] || [ -f "$ROOT/scripts/search.ts" ] || [ -f "$ROOT/SPEC.md" ] || exit 0
 
+# 색인이 없으면 검색 자체가 불가능 → 권장하지 않는다
+[ -f "$ROOT/public/embeddings.json" ] || exit 0
+
 case "$(basename "$FILE_PATH")" in
   ai-agent-start-here.mdx) exit 0 ;;
 esac

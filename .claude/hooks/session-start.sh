@@ -18,6 +18,13 @@ if [ -f "$REPO_ROOT/NEXT.md" ]; then
   fi
 fi
 
+# JIT 검색 색인 존재 확인 (2026-12-02: 정본 클론에 색인이 없어 "검색 먼저" 규약이 조용히 깨져 있었다)
+if [ ! -f "$REPO_ROOT/public/embeddings.json" ]; then
+  echo "⚠️  JIT 검색 색인 없음 (public/embeddings.json) — npm run search 는 실패한다."
+  echo "   색인 생성: npm run embed-content (~100s, huggingface.co 모델 다운로드 필요 — SSL 검사 프록시가 있는 망에선 실패)"
+  echo "   생성 전까지는 jit-search-first 권장을 무시하고 MDX 를 직접 읽어도 된다."
+fi
+
 # Git 동기화 상태 빠른 확인
 AHEAD_BEHIND=$(git -C "$REPO_ROOT" rev-list --left-right --count HEAD...origin/main 2>/dev/null)
 if [ -n "$AHEAD_BEHIND" ] && [ "$AHEAD_BEHIND" != "0	0" ]; then

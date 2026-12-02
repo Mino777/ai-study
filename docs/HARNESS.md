@@ -68,6 +68,13 @@
 - 사용자 범위 스킬 4개(`ios-test`·`orca-cli`·`orca-computer-use`·`orchestration`)는 `skillOverrides: off`.
 - sandbox 안에서는 이 저장소의 `.claude/hooks`·`settings*.json` 쓰기와 `git worktree add/remove` 가 막힙니다. 하네스 수정 머지 등은 sandbox 밖 실행이 필요합니다(권한 확인을 거침).
 
+▶︎ sandbox 안에서 알려진 함정 (2026-12-02 실측)
+
+- **`next build` 는 sandbox 밖에서.** Turbopack 이 PostCSS 작업용 프로세스와 로컬 포트를 쓰는데 sandbox 가 막습니다. `excludedCommands` 에 `npm run build*`·`npm run dev*`·`npx next *` 를 넣었습니다(명령이 `cd … &&` 로 시작하면 패턴이 안 맞습니다). `allowLocalBinding: true` 도 켜 두었습니다.
+- **sandbox 안에서 실패한 빌드는 `.next` 캐시를 망가뜨립니다.** 그 뒤로는 sandbox 를 꺼도 같은 `Operation not permitted` 로 실패합니다. `rm -r .next` 후 다시 빌드하면 됩니다.
+- **Node 내장 `fetch` 는 sandbox 프록시를 안 씁니다.** 허용 도메인이어도 `ENOTFOUND` 가 납니다. `NODE_USE_ENV_PROXY=1` 로 프록시를 쓰게 할 수 있습니다(npm 은 원래 프록시를 따름).
+- **SSL 검사 프록시가 있는 망에서는 HuggingFace 모델 다운로드가 안 됩니다.** `npm run embed-content` 와 transformers 라이브러리 교체 검증은 개인 네트워크에서 합니다.
+
 ▶︎ 다시 섞이지 않았는지 확인하는 법
 
 - 세션 시작 화면에 `gma-ios 컨텍스트`·`SwiftLint`·시뮬레이터 안내가 뜨면 플러그인이 다시 켜진 것입니다.
