@@ -36,6 +36,30 @@
 - 검증은 입력 샘플을 stdin 으로 흘려 보는 방식으로 합니다.
   ex) `echo '{"tool_input":{"command":"git commit -m x"}}' | bash .claude/hooks/commit-build-gate.sh; echo $?`
 
+### 회사 하네스와 완전 분리 (2026-12-02 유저 결정)
+
+> "회사랑은 아예 완전히 별개로 가야돼" — ai-study 에는 회사 플러그인·도구·기록이 하나도 닿지 않게 한다.
+
+아래는 전부 **머신 로컬 설정**이라 커밋되지 않습니다. 새 머신에서는 다시 해야 합니다.
+
+| 설정 | 위치 | 값 |
+|---|---|---|
+| 회사 플러그인 끄기 | `.claude/settings.local.json` | `enabledPlugins`: `gma-harness@gma-ios-claude-harness: false`, `aiqa-progress@local-mods: false` |
+| 회사·iOS MCP 끄기 | `~/.claude.json` → `projects["<ai-study 경로>"].disabledMcpServers` | 사용자 범위 MCP 8개 전부 (`/mcp` 에서 토글해도 같은 곳에 저장) |
+| 상태줄·추가 디렉터리 | `.claude/settings.local.json` | 회사 하네스 경로를 쓰던 `statusLine`·`additionalDirectories` 제거 |
+| git 훅 | `.git/config` | `core.hooksPath = ~/.config/git/hooks` (아래 절) |
+
+▶︎ 왜 필요했나
+
+- 회사 플러그인이 전역으로 켜져 있어서 ai-study 세션에서도 회사 훅이 돌았습니다.
+- 플러그인의 autowire 가 이 저장소에 회사용 `verify` 스킬 복사본·스크립트 심링크·사용 로그·위키 색인(`.claude/.wiki-index.json`)을 만들고, `.git/info/exclude` 에 자기 항목을 넣어 두었습니다.
+- 세션 종료 채점 훅이 ai-study 세션을 회사 앱 레포의 로컬 로그에 기록하고 있었습니다(git 미추적, 외부 전송 없음). 2026-12-02 에 해당 줄을 지웠습니다.
+
+▶︎ 다시 섞이지 않았는지 확인하는 법
+
+- 세션 시작 화면에 `gma-ios 컨텍스트`·`SwiftLint`·시뮬레이터 안내가 뜨면 플러그인이 다시 켜진 것입니다.
+- `ls -A .claude` 결과가 `commands hooks rules settings.json settings.local.json` 이 아니면 회사 산출물이 다시 생긴 것입니다.
+
 ### git 훅 (`core.hooksPath`)
 
 - 이 저장소의 `.git/config` 는 `core.hooksPath = ~/.config/git/hooks` (개인 pre-push Claude 리뷰 훅) 를 씁니다.
