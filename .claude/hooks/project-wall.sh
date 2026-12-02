@@ -89,11 +89,19 @@ elif tool == "Bash":
         toks = shlex.split(cmd, posix=True)
     except ValueError:
         toks = cmd.split()
+    # 홈을 통째로 가리키는 단독 "~" 는 경로 인자 자리에서만 본다.
+    # (2026-12-02: 정규식·grep 패턴 안의 물결표를 홈으로 오인해 막던 오탐 수정)
+    path_cmds = {"ls", "cd", "find", "du", "tree", "cp", "mv", "rm", "tar", "rsync", "cat", "open", "stat", "zip"}
+    prev = ""
     for t in toks:
         for part in re.split(r"[=:,;|&<>()]", t):
+            part = part.strip("\"\x27")
+            if part == "~" and os.path.basename(prev) not in path_cmds:
+                continue
             if part.startswith(("~", "/", "$HOME", "${HOME}")) or part.startswith("..") or "/../" in part:
                 if blocked(part):
                     hits.append(part)
+        prev = t
     # cd 로 벽 밖에 나가는 경우
     for m in re.finditer(r"(?:^|[;&|]\s*)cd\s+([^\s;&|]+)", cmd):
         if blocked(m.group(1)): hits.append(m.group(1))
