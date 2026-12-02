@@ -1,6 +1,8 @@
 ---
-title: "/compound Phase 4 Cross-update — 인제스트 시점 그래프 합성 패턴"
-description: "Karpathy 인제스트 시점 합성을 /compound에 흡수. 새 메모리 박제 시 관련 노드 backlink 사용자 confirm 기반 보강."
+title: /compound Phase 4 Cross-update — 인제스트 시점 그래프 합성 패턴
+description: >-
+  Karpathy 인제스트 시점 합성을 /compound에 흡수. 새 메모리 박제 시 관련 노드 backlink 사용자 confirm 기반
+  보강.
 category: harness-engineering
 date: '2026-05-22'
 tags:
@@ -13,9 +15,10 @@ tags:
   - wiki
   - ingest-time-synthesis
 confidence: 3
-last_verified: "2026-06-03"
+last_verified: '2026-06-03'
 status: complete
-applicable_to: ["any"]
+applicable_to:
+  - any
 generated_by: human
 connections:
   - harness-engineering/compound-automation-slash-commands
@@ -24,31 +27,41 @@ connections:
   - harness-engineering/llm-first-wiki-principles
   - context-engineering/karpathy-llm-wiki-pattern-compilation-over-retrieval
   - context-engineering/llm-wiki-swot-ai-study-vs-karpathy
+  - harness-engineering/per-feature-changelog-multi-teammate-compound
 quiz:
-  - question: "Karpathy LLM Wiki 패턴이 /compound에 시사하는 핵심은?"
+  - question: Karpathy LLM Wiki 패턴이 /compound에 시사하는 핵심은?
     choices:
-      - "위키 페이지를 더 많이 써라"
-      - "매 쿼리 시점이 아니라 *인제스트 시점에* 그래프를 합성하라"
-      - "RAG가 위키보다 우월하다"
-      - "Obsidian을 강제로 써야 한다"
+      - 위키 페이지를 더 많이 써라
+      - 매 쿼리 시점이 아니라 *인제스트 시점에* 그래프를 합성하라
+      - RAG가 위키보다 우월하다
+      - Obsidian을 강제로 써야 한다
     answer: 1
-    explanation: "Karpathy 패턴의 핵심은 'compilation over retrieval' — 새 정보 1개 박제 시 그 자리에서 관련 기존 노드 10~15개에 backlink 보강. 검색 시점에 합성하면 매번 비용. 인제스트 시점 합성은 1회만."
-  - question: "/compound Phase 4 (cross-update)가 *자동* link 추가가 아니라 *사용자 confirm 필수*인 이유는?"
+    explanation: >-
+      Karpathy 패턴의 핵심은 'compilation over retrieval' — 새 정보 1개 박제 시 그 자리에서 관련 기존
+      노드 10~15개에 backlink 보강. 검색 시점에 합성하면 매번 비용. 인제스트 시점 합성은 1회만.
+  - question: /compound Phase 4 (cross-update)가 *자동* link 추가가 아니라 *사용자 confirm 필수*인 이유는?
     choices:
-      - "사용자가 모든 결정에 개입하고 싶어해서"
-      - "Atomicity 보호 — LLM 자율 판단으로 무의미한 cross-link이 생기면 위키가 '하나 주제 = 여러 노드 분산' 합리화 도구로 변질"
-      - "LLM이 link 문법을 못 써서"
-      - "성능 때문에"
+      - 사용자가 모든 결정에 개입하고 싶어해서
+      - >-
+        Atomicity 보호 — LLM 자율 판단으로 무의미한 cross-link이 생기면 위키가 '하나 주제 = 여러 노드 분산'
+        합리화 도구로 변질
+      - LLM이 link 문법을 못 써서
+      - 성능 때문에
     answer: 1
-    explanation: "cross-link가 *분산 합리화 도구*가 되는 게 가장 큰 함정이다. 'A 노드와 B 노드가 비슷한 주제니 link 추가' → 사실 A와 B는 합쳐야 했다. 자동화하면 Atomicity 위반이 누적되고 위키가 무너진다. wiki-dup-detect 결과를 confirm 단계에서 함께 보여줘야 한다."
-  - question: "cross-update 후보 추출에서 *tf-idf 키워드 매칭*과 *tag 공유*를 모두 쓰는 이유는?"
+    explanation: >-
+      cross-link가 *분산 합리화 도구*가 되는 게 가장 큰 함정이다. 'A 노드와 B 노드가 비슷한 주제니 link 추가' →
+      사실 A와 B는 합쳐야 했다. 자동화하면 Atomicity 위반이 누적되고 위키가 무너진다. wiki-dup-detect 결과를
+      confirm 단계에서 함께 보여줘야 한다.
+  - question: cross-update 후보 추출에서 *tf-idf 키워드 매칭*과 *tag 공유*를 모두 쓰는 이유는?
     choices:
-      - "둘 다 비싸지 않으니까"
-      - "tag 공유는 의도(저자가 분류한 표찰), tf-idf는 본문 실제 내용 — 두 신호가 보완"
-      - "tag만으로는 부족하고 tf-idf만으로는 노이즈가 많다"
-      - "B와 C 모두 옳다"
+      - 둘 다 비싸지 않으니까
+      - 'tag 공유는 의도(저자가 분류한 표찰), tf-idf는 본문 실제 내용 — 두 신호가 보완'
+      - tag만으로는 부족하고 tf-idf만으로는 노이즈가 많다
+      - B와 C 모두 옳다
     answer: 3
-    explanation: "tag 공유만 보면 저자가 tag 안 단 새 메모리를 놓친다. tf-idf만 보면 같은 단어 쓰지만 주제 다른 노드가 끼어든다. 두 신호를 AND/OR로 결합하면 정확도가 올라간다. code_refs 공통(같은 코드 파일 인용)을 추가로 결합하면 더 정확."
+    explanation: >-
+      tag 공유만 보면 저자가 tag 안 단 새 메모리를 놓친다. tf-idf만 보면 같은 단어 쓰지만 주제 다른 노드가 끼어든다. 두
+      신호를 AND/OR로 결합하면 정확도가 올라간다. code_refs 공통(같은 코드 파일 인용)을 추가로 결합하면 더 정확.
 ---
 
 > **/compound 슬래시 커맨드의 Phase 4 제안 — cross-update**. 새 메모리·솔루션 박제 시점에 관련 기존 노드의 backlink를 *사용자 confirm* 기반으로 보강. Karpathy LLM Wiki의 *인제스트 시점 합성* 원칙을 [compound-automation-slash-commands](./compound-automation-slash-commands)에 흡수.

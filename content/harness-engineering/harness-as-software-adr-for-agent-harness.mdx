@@ -1,7 +1,7 @@
 ---
-title: "하네스를 소프트웨어로 취급하기: 에이전트 하네스에 ADR 도입"
+title: '하네스를 소프트웨어로 취급하기: 에이전트 하네스에 ADR 도입'
 category: harness-engineering
-date: "2026-06-03"
+date: '2026-06-03'
 tags:
   - adr
   - harness-engineering
@@ -13,39 +13,53 @@ tags:
 confidence: 3
 type: entry
 status: complete
-generated_by: "claude"
-last_verified: "2026-06-03"
-applicable_to: ["any"]
-description: "하네스의 굵직한 구조 결정을 ADR로 정식화해 추적 가능하게 박제하고, 야간 루프가 초안을 양산하고 사람이 채택하는 분업을 만든다."
+generated_by: claude
+last_verified: '2026-06-03'
+applicable_to:
+  - any
+description: '하네스의 굵직한 구조 결정을 ADR로 정식화해 추적 가능하게 박제하고, 야간 루프가 초안을 양산하고 사람이 채택하는 분업을 만든다.'
 connections:
-  - harness-engineering/harness-journal-035-stall-reinject-and-fix-recurrence-escalation
+  - >-
+    harness-engineering/harness-journal-035-stall-reinject-and-fix-recurrence-escalation
   - harness-engineering/per-feature-changelog-multi-teammate-compound
   - harness-engineering/agent-interface-as-harness
+  - harness-engineering/automating-full-sdlc-plan-to-qa-honest-retrospective
+  - >-
+    harness-engineering/harness-journal-036-shared-state-write-serialization-file-lock
+  - >-
+    harness-engineering/harness-journal-039-tmux-worker-pool-to-solo-native-agent-teams
+  - harness-engineering/harness-script-deadcode-audit-three-way-taxonomy
 quiz:
-  - question: "에이전트 하네스에서 어떤 결정을 ADR로 박제할지 판단하는 핵심 기준은?"
+  - question: 에이전트 하네스에서 어떤 결정을 ADR로 박제할지 판단하는 핵심 기준은?
     choices:
-      - "결정에 관여한 에이전트가 3개 이상인가"
-      - "번복 비용이 큰가 (워커풀·IPC·자산 배선처럼 한번 굳으면 되돌리기 비싼 구조 결정)"
-      - "결정 문서가 200줄을 넘는가"
-      - "사람이 직접 내린 결정인가"
+      - 결정에 관여한 에이전트가 3개 이상인가
+      - 번복 비용이 큰가 (워커풀·IPC·자산 배선처럼 한번 굳으면 되돌리기 비싼 구조 결정)
+      - 결정 문서가 200줄을 넘는가
+      - 사람이 직접 내린 결정인가
     answer: 1
-    explanation: "ADR은 번복 비용이 큰 구조 결정을 위한 장르다. 1회성 픽스나 가역적 튜닝은 solutions/retros로 충분하다. 에이전트 수나 문서 길이는 기준이 아니다."
-  - question: "이미 굳은 결정을 새 결정이 대체했을 때 기존 ADR의 올바른 처리는?"
+    explanation: >-
+      ADR은 번복 비용이 큰 구조 결정을 위한 장르다. 1회성 픽스나 가역적 튜닝은 solutions/retros로 충분하다. 에이전트
+      수나 문서 길이는 기준이 아니다.
+  - question: 이미 굳은 결정을 새 결정이 대체했을 때 기존 ADR의 올바른 처리는?
     choices:
-      - "기존 ADR 파일을 삭제하고 새 ADR만 남긴다"
-      - "기존 ADR을 그대로 수정해서 새 내용으로 덮어쓴다"
-      - "기존 ADR은 Superseded로 마킹하고 새 ADR로의 링크를 남긴 채 보존한다"
-      - "두 ADR을 하나로 병합한다"
+      - 기존 ADR 파일을 삭제하고 새 ADR만 남긴다
+      - 기존 ADR을 그대로 수정해서 새 내용으로 덮어쓴다
+      - 기존 ADR은 Superseded로 마킹하고 새 ADR로의 링크를 남긴 채 보존한다
+      - 두 ADR을 하나로 병합한다
     answer: 2
-    explanation: "ADR의 가치는 '왜 이렇게 됐나'의 시간순 추적이다. 옛 결정을 지우면 맥락이 사라진다. Superseded 상태 + 후속 ADR 링크로 의사결정의 역사를 보존한다."
-  - question: "야간 자율 루프가 ADR 작업에서 맡는 역할로 가장 적절한 것은?"
+    explanation: >-
+      ADR의 가치는 '왜 이렇게 됐나'의 시간순 추적이다. 옛 결정을 지우면 맥락이 사라진다. Superseded 상태 + 후속 ADR
+      링크로 의사결정의 역사를 보존한다.
+  - question: 야간 자율 루프가 ADR 작업에서 맡는 역할로 가장 적절한 것은?
     choices:
-      - "ADR을 자동으로 Accepted 상태까지 승인하고 코드에 반영한다"
-      - "Proposed 초안을 grounded 근거와 함께 양산하고, 사람이 아침에 1건씩 검토·채택한다"
-      - "기존 Accepted ADR을 매일 밤 재작성한다"
-      - "ADR 디렉토리를 매일 초기화한다"
+      - ADR을 자동으로 Accepted 상태까지 승인하고 코드에 반영한다
+      - 'Proposed 초안을 grounded 근거와 함께 양산하고, 사람이 아침에 1건씩 검토·채택한다'
+      - 기존 Accepted ADR을 매일 밤 재작성한다
+      - ADR 디렉토리를 매일 초기화한다
     answer: 1
-    explanation: "초안 생성(저비용·가역적)은 루프에 맞고, 채택(고비용·번복 어려움)은 사람 게이트에 남긴다. 생성과 채택을 분리하는 것이 분업의 핵심이다."
+    explanation: >-
+      초안 생성(저비용·가역적)은 루프에 맞고, 채택(고비용·번복 어려움)은 사람 게이트에 남긴다. 생성과 채택을 분리하는 것이 분업의
+      핵심이다.
 ---
 
 회고에 한 줄, 메모리 파일에 또 한 줄, CLAUDE.md에 슬쩍 추가된 규칙 한 줄. 하네스를 몇 주 굴리다 보면 "왜 워커풀을 3개로 고정했지?", "이 IPC 채널은 왜 파일 큐고 소켓이 아니지?" 같은 질문에 아무도 단번에 답하지 못하는 순간이 온다. 결정의 *결과*는 코드와 설정에 남아 있는데, 결정의 *이유*는 흩어져 증발한다. 이 엔트리는 그 증발을 막기 위해 에이전트 하네스 자체에 **ADR(Architecture Decision Record)**을 도입한 패턴을 익명화해 정리한다. 대상은 한 RIBs/ReactorKit iOS 개발 하네스이고, 예시 앱은 moneyflow, 플러그인은 team-harness로 일반화한다.

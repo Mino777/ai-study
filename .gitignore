@@ -44,3 +44,8 @@ next-env.d.ts
 /wiki-index.md
 .claude/worktrees/
 .gstack/
+
+# 로컬 도구 산출물 (커밋 금지)
+.claude/compact-state/
+.xcodebuildmcp/
+CLAUDE.local.md

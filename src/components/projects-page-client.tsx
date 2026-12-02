@@ -13,7 +13,7 @@ export interface Project {
   version: string;
   tagline: string;
   stack: string[];
-  metrics: Record<string, any>;
+  metrics: Record<string, string | number | undefined>;
   environment: Array<{ title: string; detail: string }>;
   cycles: Array<{ title: string; detail: string }>;
   retrospective: string;
@@ -107,6 +107,7 @@ export function ProjectsPageClient({
                   adrs: "ADR",
                   gates: "Gate 검증",
                 };
+                if (val === undefined) return null;
                 return <StatBadge key={key} label={labels[key] || key} value={val} />;
               })}
             </div>

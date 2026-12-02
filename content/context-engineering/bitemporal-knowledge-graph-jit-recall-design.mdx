@@ -1,6 +1,10 @@
 ---
-title: "Bitemporal Knowledge Graph + JIT Recall 설계 — Zep/Graphiti SOTA를 Karpathy 위키에 흡수"
-description: "Zep/Graphiti temporal invalidation + Karpathy compilation + 한국어 grep 통합 설계. LongMemEval 63.8% vs 49.0% 격차 분석."
+title: >-
+  Bitemporal Knowledge Graph + JIT Recall 설계 — Zep/Graphiti SOTA를 Karpathy 위키에
+  흡수
+description: >-
+  Zep/Graphiti temporal invalidation + Karpathy compilation + 한국어 grep 통합 설계.
+  LongMemEval 63.8% vs 49.0% 격차 분석.
 category: context-engineering
 date: '2026-05-22'
 tags:
@@ -16,8 +20,9 @@ tags:
   - non-lossy
 confidence: 3
 status: complete
-last_verified: "2026-06-03"
-applicable_to: ["any"]
+last_verified: '2026-06-03'
+applicable_to:
+  - any
 generated_by: human
 connections:
   - context-engineering/karpathy-llm-wiki-pattern-compilation-over-retrieval
@@ -28,31 +33,46 @@ connections:
   - harness-engineering/llm-first-wiki-principles
   - rag/vector-search-basics
   - agents/agent-runtime-search-vector
+  - context-engineering/ai-agent-model-agnostic-memory-sharing
+  - >-
+    context-engineering/claude-ns-hub-ai-agent-cost-optimization-stateful-context
+  - context-engineering/memory-unbounded-accumulation-jit-discovery-map
 quiz:
-  - question: "LongMemEval에서 Zep(63.8%)이 Mem0(49.0%)를 15점 차이로 앞서는 1차 원인은?"
+  - question: LongMemEval에서 Zep(63.8%)이 Mem0(49.0%)를 15점 차이로 앞서는 1차 원인은?
     choices:
-      - "Zep이 더 큰 임베딩 모델을 쓴다"
-      - "사실의 '유효기간'을 자동으로 무효화하는 temporal invalidation 메커니즘"
-      - "Zep은 chunk를 더 작게 자른다"
-      - "Mem0가 검색 호출을 더 많이 한다"
+      - Zep이 더 큰 임베딩 모델을 쓴다
+      - 사실의 '유효기간'을 자동으로 무효화하는 temporal invalidation 메커니즘
+      - Zep은 chunk를 더 작게 자른다
+      - Mem0가 검색 호출을 더 많이 한다
     answer: 1
-    explanation: "지식 시스템은 *지금 맞는 사실*만 surface해야 한다. '예전엔 맞았으나 지금은 supersede된' 사실이 검색에 섞이면 환각/구식 답변이 나온다. Zep/Graphiti는 사실에 valid_from/valid_to를 자동으로 매겨 supersede된 사실을 score에서 깎는다. 이 자동화 갭이 15점 격차의 핵심."
-  - question: "한국어 위키에서 *임베딩 기반 검색 도입을 권하지 않는다*는 결론의 1차 근거는?"
+    explanation: >-
+      지식 시스템은 *지금 맞는 사실*만 surface해야 한다. '예전엔 맞았으나 지금은 supersede된' 사실이 검색에 섞이면
+      환각/구식 답변이 나온다. Zep/Graphiti는 사실에 valid_from/valid_to를 자동으로 매겨 supersede된
+      사실을 score에서 깎는다. 이 자동화 갭이 15점 격차의 핵심.
+  - question: 한국어 위키에서 *임베딩 기반 검색 도입을 권하지 않는다*는 결론의 1차 근거는?
     choices:
-      - "임베딩이 비싸서"
-      - "한국어 multilingual 임베딩이 영어 대비 정확도 낮고 한국어 grep이 충분히 빠름. brute-force JIT 검색이 토큰 효율도 최상위"
-      - "한국어 임베딩이 존재하지 않아서"
-      - "Karpathy가 반대했기 때문에"
+      - 임베딩이 비싸서
+      - >-
+        한국어 multilingual 임베딩이 영어 대비 정확도 낮고 한국어 grep이 충분히 빠름. brute-force JIT 검색이
+        토큰 효율도 최상위
+      - 한국어 임베딩이 존재하지 않아서
+      - Karpathy가 반대했기 때문에
     answer: 1
-    explanation: "harness-journal-025 JIT retrieval POC에서 multilingual-e5-small이 한국어 쿼리에 실패한 사례가 박제됐다. 동시에 Zep 측정에서 600K 토큰/대화 vs Mem0 1,764 — grep이 토큰 효율도 최상위. 한국어 환경에선 결정 트리가 '벡터 DB 미도입'으로 수렴한다."
-  - question: "Graphiti의 'non-lossy' 원칙을 한 줄로 표현하면?"
+    explanation: >-
+      harness-journal-025 JIT retrieval POC에서 multilingual-e5-small이 한국어 쿼리에 실패한
+      사례가 박제됐다. 동시에 Zep 측정에서 600K 토큰/대화 vs Mem0 1,764 — grep이 토큰 효율도 최상위. 한국어
+      환경에선 결정 트리가 '벡터 DB 미도입'으로 수렴한다.
+  - question: Graphiti의 'non-lossy' 원칙을 한 줄로 표현하면?
     choices:
-      - "메모리는 무한대로 저장한다"
-      - "supersede된 사실도 *삭제하지 않고* 만료 마킹만 — history가 손실되지 않음"
-      - "압축 알고리즘이 lossless여야 한다"
-      - "모든 메모리는 한 파일에 모은다"
+      - 메모리는 무한대로 저장한다
+      - supersede된 사실도 *삭제하지 않고* 만료 마킹만 — history가 손실되지 않음
+      - 압축 알고리즘이 lossless여야 한다
+      - 모든 메모리는 한 파일에 모은다
     answer: 1
-    explanation: "non-lossy는 *과거 사실의 보존*에 관한 원칙이다. 'X였는데 Y로 바뀌었다'를 알아야 시간 추론이 가능하다. 단순 덮어쓰기/삭제는 'X 시점에 무엇이 맞았나'를 답할 수 없게 만든다. 검색은 valid_to가 있는 사실을 *현재 시점에선* 깎으면 된다 — 삭제는 별개."
+    explanation: >-
+      non-lossy는 *과거 사실의 보존*에 관한 원칙이다. 'X였는데 Y로 바뀌었다'를 알아야 시간 추론이 가능하다. 단순
+      덮어쓰기/삭제는 'X 시점에 무엇이 맞았나'를 답할 수 없게 만든다. 검색은 valid_to가 있는 사실을 *현재 시점에선* 깎으면
+      된다 — 삭제는 별개.
 ---
 
 > **지식 시스템의 v2 진화 설계**. Karpathy LLM Wiki + ai-study Layer 3 JIT POC에 외부 SOTA(Zep/Graphiti, 2025~2026)의 temporal invalidation을 흡수. LongMemEval 63.8% vs 49.0% **15점 격차**가 어디서 나오는지, 그 자동화를 한국어 grep 환경에 어떻게 접목할지의 *설계*.

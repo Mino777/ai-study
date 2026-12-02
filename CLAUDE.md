@@ -13,7 +13,7 @@ AI 에이전트가 이 저장소에서 작업할 때 **반드시** 먼저 로드
 이 4개를 로드하지 않고 작업 시작하면 *계약 위반*.
 새 세션은 NEXT.md의 "다음 세션 시작 체크리스트"(6 스텝, ⓪ rebase-first 포함)를 따른다.
 
-🔴 **현재 활성 작업 스트림 = `job-prep` 브랜치 (면접 준비)** — 위키 콘텐츠는 봇이 자동 운영 중이고,
+🔴 **현재 활성 작업 스트림 = `job-prep` 브랜치 (면접 준비)** — 위키 자동화(GitHub Actions)는 2026-10-12 전부 삭제됐고,
 사람/에이전트 주도 작업은 전부 여기다. SoT는 **`docs/job-prep/`**:
 `PROGRESS.md`(진도·규약·세션로그) · `GAME.md`(스탯) · `REVIEW.md`(SRS) · `CHEATSHEET.md`(1분 복습) ·
 `MOCK-INTERVIEW.md`(능동인출 3티어) · `lessons/`(딥다이브 21개) · `interview-stories/`(답변 뱅크).
@@ -21,10 +21,10 @@ AI 에이전트가 이 저장소에서 작업할 때 **반드시** 먼저 로드
 
 ---
 
-AI 하네스 엔지니어링 학습 위키 + 포트폴리오. Next.js 15 App Router + MDX + Tailwind.
+AI 하네스 엔지니어링 학습 위키 + 포트폴리오. Next.js 16 App Router + MDX + Tailwind.
 
 ## Tech Stack
-- **Framework:** Next.js 15 (App Router, TypeScript)
+- **Framework:** Next.js 16 (App Router, TypeScript)
 - **Styling:** Tailwind CSS 4 + CSS custom properties (DESIGN.md 참조)
 - **Content:** MDX (next-mdx-remote/rsc) + gray-matter + zod frontmatter validation + remark-gfm
 - **Graph:** react-force-graph-2d (Client Component, ssr:false, linkDistance 110, charge -280, forceRadial r=220)
@@ -32,8 +32,8 @@ AI 하네스 엔지니어링 학습 위키 + 포트폴리오. Next.js 15 App Rou
 - **Code:** shiki (@shikijs/rehype, github-dark-default theme) + 복사 버튼
 - **Diagrams:** Mermaid (dynamic import, client-side rendering, dark theme)
 - **Theme:** next-themes (dark default, data-theme attribute)
-- **AI Generation:** Gemini 2.5 Flash (daily lesson pipeline)
-- **CI/CD:** GitHub Actions (daily topic suggestion + comment-triggered generation)
+- **AI Generation:** Gemini 2.5 Flash (lesson pipeline, 수동 실행)
+- **CI/CD:** 없음 — GitHub Actions 워크플로 전체 삭제 (2026-10-12). 빌드 검증은 Claude Code 훅(`commit-build-gate.sh`) + 개인 git pre-push 리뷰 훅
 - **Deploy:** Vercel (GitHub auto-deploy, push = 배포)
 - **JIT Retrieval (Layer 3):** 로컬 임베딩 (`Xenova/multilingual-e5-small`, 384d) + JSON brute-force 검색 (1~2ms) + 규칙 기반 쿼리 라우터
 
@@ -81,7 +81,7 @@ src/app/           → Next.js App Router (홈, wiki, dashboard, projects)
 src/components/    → header, graph, sidebar, search, summary-card, mermaid,
                      code-block (복사), entry-nav (이전/다음), mobile-nav (하단 탭)
 src/contexts/      → GraphSearchContext (graph-search bidirectional state)
-src/lib/           → schema.ts (zod, 10 categories, quizQuestionSchema),
+src/lib/           → schema.ts (zod, 13 categories, quizQuestionSchema),
                      content.ts (manifest/entry loaders),
                      quiz-storage.ts (localStorage attempts + SM-2 SRS schedule)
 src/generated/     → content-manifest.json (gitignored, entries + graph + streak)
@@ -92,7 +92,6 @@ docs/hermes/       → Hermes 에이전트 SOUL.md (VPS와 동기화, git 추적
 docs/designs/      → CEO Plan 승격 문서 (hermes-first-stack.md 등)
 public/            → search-index.json (gitignored, SearchDialog lazy fetch용 슬림 인덱스),
                      embeddings.json (gitignored, Layer 3 벡터 인덱스 ~12MB)
-.github/workflows/ → daily-lesson, generate-on-pick, vercel-retry, weekly-search-benchmark
 ```
 
 ## Key Commands
@@ -102,16 +101,16 @@ public/            → search-index.json (gitignored, SearchDialog lazy fetch용
 - `npm run generate-lesson` — AI 과외 선생님: 주제 3개 추천
 - `npm run generate-lesson generate <slug>` — 특정 주제로 콘텐츠 생성
 - `npm run generate-lesson generate-custom <텍스트>` — 커스텀 주제로 생성 (Gemini가 영문 slug 자동 생성, 한글 slug 금지)
-- `node scripts/scout-geeknews.mjs [--dry-run]` — 긱뉴스 데일리 스카우트: 전체 스캔 → 4 프로젝트 매칭 → hub-dispatch Issue (22:00 KST CI 자동)
+- `node scripts/scout-geeknews.mjs [--dry-run]` — 긱뉴스 데일리 스카우트: 전체 스캔 → 4 프로젝트 매칭 → hub-dispatch Issue (수동 실행)
 - `npm run embed-content` — Layer 3 벡터 인덱스 재생성 (multilingual-e5-small, ~100s)
 - `npm run search -- "<query>"` — Layer 3 JIT 검색 (쿼리 라우터 자동 적용, --force로 강제)
 - `node scripts/shadow-benchmark.mjs` — Layer 3 Phase 3 섀도우 벤치마크 (적중률 + 토큰 절감 측정)
 - `node scripts/fix-one-way-connections.mjs [--apply]` — 일방향 연결 감지 + 역링크 일괄 추가
 - `node scripts/graph-query.mjs <cmd>` — 지식 그래프 쿼리 CLI (neighbors/dangling/islands/hubs/path/weak-links/suggest)
-- `node scripts/scan-promotions.mjs` — 솔루션 승격 스캐너 (N=3+ 자동 감지 → 승격 제안, --json CI 연동)
+- `node scripts/scan-promotions.mjs` — 솔루션 승격 스캐너 (N=3+ 자동 감지 → 승격 제안, --json 출력)
 - `node scripts/backfill-frontmatter.mjs [--apply]` — MDX frontmatter 백필 (last_verified + applicable_to, dry-run 기본)
-- `npm run check:skills` — Skillify Step 8: `.claude/commands/*.md` ↔ CLAUDE.md `## Skill routing` 정합성 감사 (unreachable + orphan 감지, `--project <path>` 으로 타 프로젝트 감사, `--json` CI 연동)
-- `npm run eval:resolver` — Skillify Step 7: `data/resolver-eval-cases.json` golden set 기반 라우팅 정확도 측정 (structural, LLM 없음). exit 0/1로 CI 연동
+- `npm run check:skills` — Skillify Step 8: `.claude/commands/*.md` ↔ CLAUDE.md `## Skill routing` 정합성 감사 (unreachable + orphan 감지, `--project <path>` 으로 타 프로젝트 감사, `--json` 출력)
+- `npm run eval:resolver` — Skillify Step 7: `data/resolver-eval-cases.json` golden set 기반 라우팅 정확도 측정 (structural, LLM 없음). exit 0/1
 - `npm run extract:failures [-- --limit N --since YYYY-MM-DD]` — Skillify Step 5 씨드: `~/.claude/projects/*/` transcript에서 frustration 순간 추출 (한/영 curse·재시도 패턴). resolver eval golden set 씨드 공급원
 
 ## Content System
@@ -130,25 +129,11 @@ public/            → search-index.json (gitignored, SearchDialog lazy fetch용
 - Optional `applicable_to` 필드: `["any"]` | `["aidy", "any"]` | `["moneyflow"]` 등. AI 에이전트 적용 범위 신호. `["any"]`면 UI 배지 표시 안 함.
 
 ## AI 과외 선생님 Pipeline
-- 매일 09:00 KST: GitHub Actions → 3개 주제 추천 Issue 생성
-- 사용자가 번호(1/2/3) 또는 자유 텍스트 댓글 → Gemini가 MDX 생성 → 자동 PR
+- 스케줄 자동 실행 없음 (2026-10-12 워크플로 삭제). `npm run generate-lesson` 으로 로컬 수동 실행
+- 주제 3개 추천 → `generate <slug>` 또는 `generate-custom <텍스트>` 로 Gemini가 MDX 생성
 - 주제 추천: 지식 그래프 분석 (빈 카테고리, dangling connections, 낮은 confidence)
 - 카테고리 우선순위: AI 방법론(2.0x) > iOS/Frontend(1.5x) > Infrastructure(0.7x)
-- Secrets: GEMINI_API_KEY, VERCEL_TOKEN
-
-## Components (주요)
-- `KnowledgeGraph` — force-directed 그래프 (react-force-graph-2d, ssr:false)
-- `SearchDialog` — Cmd+K 검색 + GraphSearchContext. `public/search-index.json` lazy fetch. layout.tsx 글로벌 1회 mount
-- `Sidebar` — 카테고리 트리 + `SeriesSubGroup` (frontmatter `series` 기반). 새 시리즈는 `SERIES_LABELS` (schema.ts) 한 줄 추가
-- `MermaidRenderer` — 클라이언트 DOM 직접 렌더. `rehypeMermaid` 플러그인과 쌍 (Shiki 간섭 우회)
-- `Quiz` / `QuizWidget` — frontmatter quiz 배열 기반 자가 점검 + SM-2 SRS 스케줄
-
-## API Routes
-- `/api/og` — OG 이미지 자동 생성 (Edge Runtime, next/og, Noto Sans KR)
-- `/api/auth/login` — 관리자 로그인 (HMAC-SHA256 쿠키)
-- `/api/auth/logout` — 로그아웃
-- `/api/admin/entries` — 엔트리 목록(GET) + 생성(POST)
-- `/api/admin/entries/[...slug]` — 조회(GET) + 수정(PUT) + 삭제(DELETE)
+- 환경변수: GEMINI_API_KEY
 
 ## Admin / Auth & Security
 - HMAC-SHA256 쿠키 인증 (middleware.ts), Rate Limiting 15분/5회
@@ -156,6 +141,10 @@ public/            → search-index.json (gitignored, SearchDialog lazy fetch용
 - Security Headers: CSP, HSTS, X-Frame-Options (`next.config.ts`)
 - GitHub Contents API로 MDX CRUD → Vercel 자동 재배포
 - 보안 상세: `content/harness-engineering/security-hardening-checklist.mdx`
+
+## 하네스 인프라 · 코드 레퍼런스
+- **[docs/HARNESS.md](./docs/HARNESS.md)** — 훅·슬래시 커맨드·룰·Compound Engineering 흐름·주요 컴포넌트·API Routes 상세
+- 훅은 `$CLAUDE_PROJECT_DIR` 기준 경로로 등록 (클론 위치 무관). 정본 클론: `~/Personal/ai-study`
 
 ## Roadmap
 - See TODOS.md for deferred items and backlog
@@ -166,35 +155,11 @@ All font choices, colors, spacing, and aesthetic direction are defined there.
 Do not deviate without explicit user approval.
 In QA mode, flag any code that doesn't match DESIGN.md.
 
-## Compound Engineering
-
-```
-코드 작업 → git commit → 🔒 자동 빌드 체크 (실패시 차단)
-                              ↓ 통과
-                         git push → 📦 /compound 리마인더
-                                         ↓
-                              CHANGELOG + 회고 + 솔루션 자동 생성
-```
-
-- `git commit` 전 — `npm run build` 자동 실행, 실패하면 커밋 차단
-- `git push` 후 — "/compound 실행하세요" 리마인더
-- `/compound` 실행 — CHANGELOG + 회고 + 솔루션 문서 자동 생성
-
-### 지식 저장소
-
-| 저장소 | 용도 | 접근 |
-|--------|------|------|
-| `docs/solutions/` | 구체적 문제 해결 기록 | git (카테고리별 정리) |
-| `docs/retros/` | 스프린트 회고 | git (날짜별) |
-| Claude 메모리 | 유저 선호/패턴 | Claude Code (개인) |
-
-솔루션 카테고리: build-errors, runtime-errors, next-patterns, mdx, ai-pipeline, performance, workflow, github-actions
-
 ## Frozen Snapshot 원칙 (Hermes + aidy-architect 이식)
 
 - 활성 세션 중 CLAUDE.md 수정 금지 (캐시 전체 무효화 + 1.25x 오버헤드)
 - 변경이 필요하면 메모리에 기록만 하고, `/compound` Phase 3에서 일괄 반영
-- CLAUDE.md ≤ 200줄 유지, 상세는 슬래시 커맨드로 분리
+- CLAUDE.md ≤ 200줄 유지, 상세는 슬래시 커맨드·`docs/HARNESS.md` 로 분리 (`gc-drift-detector.sh` 가 200줄 초과 시 경고)
 
 ## Skill routing
 
@@ -202,20 +167,13 @@ When the user's request matches an available skill, ALWAYS invoke it using the S
 tool as your FIRST action. Do NOT answer directly, do NOT use other tools first.
 
 Key routing rules:
-- Product ideas, "is this worth building", brainstorming, 아이디어 브레인스토밍 프로덕트 가치 고민 → invoke office-hours
-- Bugs, errors, "why is this broken", 500 errors, 버그 에러 문제 원인 크래시 디버깅 빌드 깨짐 테스트 실패 드라이런 안됨 → invoke investigate
-- Ship, deploy, push, create PR, 배포 푸시 릴리스 진행 → invoke ship
-- QA, test the site, find bugs, QA 테스트 → invoke qa
+- 버그·에러 조사, QA, 배포/PR, 디자인·아키텍처 리뷰 → **해당 스킬 없음, 직접 처리** (gstack 스킬 8종 미설치 — 2026-12-02 라우팅에서 제거. 배포는 유저가 `/ship` 직접 입력)
 - Code review, check my diff, 코드 리뷰 PR 리뷰 diff 리뷰 검토 (2-Stage: Plan 있으면 Spec compliance + Code quality) → invoke review
-- Update docs after shipping, 릴리스 후 문서 업데이트 문서화 머지 후 README 반영 → invoke document-release
-- Design system, brand, 디자인 시스템 브랜드 → invoke design-consultation
-- Visual audit, design polish, 비주얼 디자인 폴리싱 폴리쉬 → invoke design-review
-- Architecture review, 아키텍처 플랜 락 엔지니어링 → invoke plan-eng-review
 - 작업 완료, 스프린트 정리, 회고, 컴파운드 → invoke compound
 - 자동 스프린트, 풀 자동 개발 루프 → invoke autoceo
 - 외부 URL(유튜브/블로그/논문/스레드) 정리, 학습 엔트리로 가공 → invoke ingest
 - 새 작업 시작, 안전한 브랜치 분기, worktree 생성 (squash merge 함정 회피) → invoke wt-branch
-- 워커 프로젝트(moneyflow/tarosaju) 상태 확인, 다른 세션 작업 흔적 감지, 충돌 사전 탐지 → invoke projects-sync
+- 워커 프로젝트(moneyflow/tarosaju/aidy) 상태 확인, 다른 세션 작업 흔적 감지, 충돌 사전 탐지 → invoke projects-sync
 - 다른 Claude 세션(맥앱/웹/다른 터미널) PR/커밋 검증, 크로스 세션 리뷰 → invoke cross-session-review
 - 워커 프로젝트(moneyflow/tarosaju 등)가 `patterns:` prefix로 쏜 PR을 하네스로 박제 → invoke curate-inbound
 - MDX/Mermaid 콘텐츠 작성 후 push 전 문법 검증 → invoke validate-mdx
@@ -223,17 +181,3 @@ Key routing rules:
 - solutions N=3+ 누적, 코드 게이트 승격 판단 → invoke promote-solution
 - 특정 도메인 전문가 자문, 법률/보안/마케팅/기술 전문 조언 → invoke consult
 - 워커 프로젝트에 메시지 전송, 허브↔워커 비동기 통신 → invoke message
-
-## .claude/ 인프라
-
-- `.claude/hooks/no-company-names.sh` — PreToolUse(Edit/Write) 가드. `gma-ios|GreenCar|LOTTIMS` 패턴 grep → 차단. 메모리 룰 보강용 행동 레벨 가드. 화이트리스트: `.claude/projects/.../memory/`, 훅 자체
-- `.claude/commands/cross-session-review.md` — Journal 019 5단 프로토콜 슬래시 커맨드
-- `.claude/commands/validate-mdx.md` — MDX/Mermaid 5대 함정 사전 grep (mdx solutions 5건 추출)
-- `.claude/commands/validate-ai-output.md` — AI 생성물 4대 함정 검증 (ai-pipeline solutions 4건 추출)
-- `.claude/commands/promote-solution.md` — N=3+ 솔루션 코드 게이트 승격 프로세스 (workflow solutions 7건 추출)
-- `.claude/commands/consult.md` — perpetual-engine ConsultantFactory 이식. 온디맨드 에페메럴 전문가 소환 + 진실성 가드
-- `.claude/commands/message.md` — perpetual-engine MessageQueue 이식. 허브↔워커 파일 기반 비동기 메시지 (messages/ JSON)
-- `scripts/lib/mermaid-fix.mjs` — Mermaid 자동 수정 3규칙(괄호 quoting / `<br/>` → `·` / 콜론 quoting) + subgraph/node ID 충돌 error 감지 + `→` warning
-- `scripts/__tests__/validate-content.test.mjs` — mermaid-fix 34 회귀 테스트 (`npm test`로 vitest 실행)
-
-<!-- RTK instructions: 전역 ~/.claude/CLAUDE.md의 @RTK.md로 로드됨. 이중 로딩 방지를 위해 프로젝트 레벨에서 제거 (A1 토큰 레버). -->

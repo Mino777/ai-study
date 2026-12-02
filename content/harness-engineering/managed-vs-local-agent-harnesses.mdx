@@ -1,27 +1,37 @@
 ---
-title: "매니지드 에이전트와 로컬 에이전트 하네스 비교 분석"
+title: 매니지드 에이전트와 로컬 에이전트 하네스 비교 분석
 category: harness-engineering
-date: "2026-05-09"
+date: '2026-05-09'
 tags:
   - blake-crosley
   - harness-engineering
 confidence: 2
 status: complete
 type: pattern
-last_verified: "2026-06-03"
-applicable_to: ["any"]
-connections: [harness-engineering/ai-agent-architecture-overview, harness-engineering/claude-code-native-features-migration-guide, agents/agent-architectures]
-description: "AI 에이전트의 세션 관리 및 샌드박싱 아키텍처를 매니지드 방식과 로컬 하네스 방식으로 비교 분석합니다."
+last_verified: '2026-06-03'
+applicable_to:
+  - any
+connections:
+  - harness-engineering/ai-agent-architecture-overview
+  - harness-engineering/claude-code-native-features-migration-guide
+  - agents/agent-architectures
+  - >-
+    harness-engineering/harness-journal-039-tmux-worker-pool-to-solo-native-agent-teams
+  - harness-engineering/local-dotclaude-to-deployed-plugin-cutover
+  - harness-engineering/mid-session-cutover-stale-agent-registry
+  - >-
+    harness-engineering/provided-is-not-adopted-transport-vs-coupling-orchestration-defer
+description: AI 에이전트의 세션 관리 및 샌드박싱 아키텍처를 매니지드 방식과 로컬 하네스 방식으로 비교 분석합니다.
 generated_by: gemini
 quiz:
-  - question: "이 엔트리의 핵심 개념을 가장 잘 설명하는 것은?"
+  - question: 이 엔트리의 핵심 개념을 가장 잘 설명하는 것은?
     choices:
-      - "이론적 프레임워크만 제시"
-      - "실무 코드와 적용 사례 기반 패턴"
-      - "학술 논문 요약"
-      - "도구 사용법 튜토리얼"
+      - 이론적 프레임워크만 제시
+      - 실무 코드와 적용 사례 기반 패턴
+      - 학술 논문 요약
+      - 도구 사용법 튜토리얼
     answer: 1
-    explanation: "Blake Crosley 블로그는 실무 경험 기반 패턴을 중시한다."
+    explanation: Blake Crosley 블로그는 실무 경험 기반 패턴을 중시한다.
 ---
 
 > 이 엔트리는 Blake Crosley의 [Managed Agents vs Local Agent Harnesses: What to Keep](https://blakecrosley.com/blog/managed-agents-vs-local-ai-agent-harnesses)을 정독하고 핵심을 추출한 것이다.

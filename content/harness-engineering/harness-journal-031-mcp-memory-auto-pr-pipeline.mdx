@@ -1,7 +1,7 @@
 ---
-title: "하네스 저널 031 — 메모리를 손으로 쓰지 않는다: MCP add_memory가 박제를 자동 PR로 만드는 파이프라인"
+title: '하네스 저널 031 — 메모리를 손으로 쓰지 않는다: MCP add_memory가 박제를 자동 PR로 만드는 파이프라인'
 category: harness-engineering
-date: "2026-06-03"
+date: '2026-06-03'
 tags:
   - mcp
   - memory
@@ -13,39 +13,50 @@ tags:
 confidence: 3
 type: entry
 status: complete
-generated_by: "claude"
-last_verified: "2026-06-03"
-applicable_to: ["any"]
-description: "add_memory MCP 툴 한 번 호출이 파일 생성부터 PR auto-merge까지 1트랜잭션으로 끝내, 박제 마찰을 0에 가깝게 낮춰 전 세션이 같은 지식 풀을 공유한다."
+generated_by: claude
+last_verified: '2026-06-03'
+applicable_to:
+  - any
+description: >-
+  add_memory MCP 툴 한 번 호출이 파일 생성부터 PR auto-merge까지 1트랜잭션으로 끝내, 박제 마찰을 0에 가깝게 낮춰
+  전 세션이 같은 지식 풀을 공유한다.
 connections:
   - harness-engineering/mcp-tools-action-level-auth
-  - harness-engineering/harness-journal-032-memory-automation-failfast-slug-upsert
+  - >-
+    harness-engineering/harness-journal-032-memory-automation-failfast-slug-upsert
   - context-engineering/memory-unbounded-accumulation-jit-discovery-map
+  - harness-engineering/harness-journal-033-failure-trigger-recall-hook
 quiz:
-  - question: "하네스 메모리를 '사람이 파일로 직접 커밋'하는 방식의 가장 큰 실패 모드는 무엇인가?"
+  - question: 하네스 메모리를 '사람이 파일로 직접 커밋'하는 방식의 가장 큰 실패 모드는 무엇인가?
     choices:
-      - "디스크 용량이 빠르게 고갈된다"
-      - "박제 마찰(commit/PR 절차)이 높아 교훈이 기록되지 않고 휘발한다"
-      - "마크다운 문법 오류가 자주 발생한다"
-      - "메모리 파일이 너무 커져 검색이 느려진다"
+      - 디스크 용량이 빠르게 고갈된다
+      - 박제 마찰(commit/PR 절차)이 높아 교훈이 기록되지 않고 휘발한다
+      - 마크다운 문법 오류가 자주 발생한다
+      - 메모리 파일이 너무 커져 검색이 느려진다
     answer: 1
-    explanation: "핵심 병목은 용량이나 검색 속도가 아니라 '기록까지의 마찰'이다. 절차가 무거우면 사람은 귀찮아서 안 적고, 교훈은 한 세션에서만 살다 사라진다. add_memory는 이 마찰을 단일 툴 호출로 압축한다."
-  - question: "add_memory 파이프라인에서 read 경로(search/status)와 write 경로(PR 자동화)의 권한을 분리하는 이유는?"
+    explanation: >-
+      핵심 병목은 용량이나 검색 속도가 아니라 '기록까지의 마찰'이다. 절차가 무거우면 사람은 귀찮아서 안 적고, 교훈은 한 세션에서만
+      살다 사라진다. add_memory는 이 마찰을 단일 툴 호출로 압축한다.
+  - question: add_memory 파이프라인에서 read 경로(search/status)와 write 경로(PR 자동화)의 권한을 분리하는 이유는?
     choices:
-      - "읽기가 쓰기보다 빠르기 때문"
-      - "검색은 로컬 무인증으로 두고, 토큰이 필요한 표면을 PR 자동화 한 곳으로 최소화하기 위해(최소 권한)"
-      - "MCP 프로토콜이 두 경로를 강제로 분리하기 때문"
-      - "search 결과를 캐싱하기 위해"
+      - 읽기가 쓰기보다 빠르기 때문
+      - '검색은 로컬 무인증으로 두고, 토큰이 필요한 표면을 PR 자동화 한 곳으로 최소화하기 위해(최소 권한)'
+      - MCP 프로토콜이 두 경로를 강제로 분리하기 때문
+      - search 결과를 캐싱하기 위해
     answer: 1
-    explanation: "search/status는 로컬 인덱스만 읽으므로 토큰이 필요 없다. write 경로만 git/PR 토큰을 쥐게 하면 인증이 필요한 공격 표면이 한 곳으로 좁아진다. 최소 권한 원칙의 적용이다."
-  - question: "이 패턴이 ai-study 위키의 JIT 검색 철학과 연결되는 지점은?"
+    explanation: >-
+      search/status는 로컬 인덱스만 읽으므로 토큰이 필요 없다. write 경로만 git/PR 토큰을 쥐게 하면 인증이 필요한
+      공격 표면이 한 곳으로 좁아진다. 최소 권한 원칙의 적용이다.
+  - question: 이 패턴이 ai-study 위키의 JIT 검색 철학과 연결되는 지점은?
     choices:
-      - "둘 다 GPU를 사용한다"
-      - "박제를 쉽게 만드는 것(write 마찰↓)과 박제를 싸게 찾는 것(read 비용↓)이 한 루프를 이룬다"
-      - "둘 다 Mermaid 다이어그램을 요구한다"
-      - "둘 다 사람의 수동 검토를 매 단계 강제한다"
+      - 둘 다 GPU를 사용한다
+      - 박제를 쉽게 만드는 것(write 마찰↓)과 박제를 싸게 찾는 것(read 비용↓)이 한 루프를 이룬다
+      - 둘 다 Mermaid 다이어그램을 요구한다
+      - 둘 다 사람의 수동 검토를 매 단계 강제한다
     answer: 1
-    explanation: "지식 시스템은 write 마찰과 read 비용 둘 다 낮아야 복리로 돈다. add_memory는 write 마찰을, JIT 검색은 read 비용을 낮춘다. 한쪽만 낮으면 루프가 끊긴다."
+    explanation: >-
+      지식 시스템은 write 마찰과 read 비용 둘 다 낮아야 복리로 돈다. add_memory는 write 마찰을, JIT 검색은
+      read 비용을 낮춘다. 한쪽만 낮으면 루프가 끊긴다.
 ---
 
 > 하네스 저널 시리즈. 한 RIBs/ReactorKit iOS 개발 하네스의 실제 작업에서 추출한 *익명화된* 전이 가능 패턴. 예시 앱은 `moneyflow`, 플러그인은 `team-harness`, 에이전트 네임스페이스는 `team-harness:`로 일반화한다.

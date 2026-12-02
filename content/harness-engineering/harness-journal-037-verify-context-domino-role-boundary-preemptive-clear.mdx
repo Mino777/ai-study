@@ -1,8 +1,8 @@
 ---
-title: "하네스 저널 037 — 검증 컨텍스트 도미노: 200k FATAL 재발과 역할 경계 하드닝, 선제 clear"
+title: '하네스 저널 037 — 검증 컨텍스트 도미노: 200k FATAL 재발과 역할 경계 하드닝, 선제 clear'
 category: harness-engineering
 series: harness-journal
-date: "2026-06-18"
+date: '2026-06-18'
 tags:
   - context-engineering
   - context-rot
@@ -14,40 +14,61 @@ tags:
 confidence: 4
 type: entry
 status: complete
-generated_by: "claude"
-last_verified: "2026-06-18"
-applicable_to: ["any"]
-description: "검증 에이전트가 풀빌드 로그+스크린샷+대량 Read+다화면 순회를 한 컨텍스트에 누적하다 200k FATAL로 반복 붕괴했다. fix 후 재발이라 조기 게이트로 직행, 역할 경계를 hook으로 강제하고 선제 clear를 오케스트레이션 레벨로 올렸다."
+generated_by: claude
+last_verified: '2026-06-18'
+applicable_to:
+  - any
+description: >-
+  검증 에이전트가 풀빌드 로그+스크린샷+대량 Read+다화면 순회를 한 컨텍스트에 누적하다 200k FATAL로 반복 붕괴했다. fix 후
+  재발이라 조기 게이트로 직행, 역할 경계를 hook으로 강제하고 선제 clear를 오케스트레이션 레벨로 올렸다.
 connections:
-  - harness-engineering/harness-journal-036-shared-state-write-serialization-file-lock
+  - >-
+    harness-engineering/harness-journal-036-shared-state-write-serialization-file-lock
   - harness-engineering/agent-supervision-surfaces
   - context-engineering/context-compression
   - context-engineering/multi-turn-context-management
+  - >-
+    harness-engineering/harness-journal-038-health-metric-recalibration-two-tools-false-penalty
+  - >-
+    harness-engineering/harness-journal-039-tmux-worker-pool-to-solo-native-agent-teams
+  - ios-ai/ios-ai-journal-026-no-build-fullcycle-verify-inplace-bundle-fixture
 quiz:
-  - question: "검증 에이전트가 반복해서 200k 컨텍스트 FATAL로 붕괴하는데, 대응이 매번 /clear였다. 이 대응이 '순진행 ≈ 0'이 되는 이유는?"
+  - question: >-
+      검증 에이전트가 반복해서 200k 컨텍스트 FATAL로 붕괴하는데, 대응이 매번 /clear였다. 이 대응이 '순진행 ≈ 0'이 되는
+      이유는?
     choices:
-      - "/clear는 git 히스토리를 지우기 때문"
-      - "/clear는 붕괴 원인(한 컨텍스트에 대량 축적하는 작업 구조)을 그대로 둔 채 증상만 지워서, 재프라임 비용을 치른 뒤 같은 축적이 다시 폭증한다"
-      - "/clear가 에이전트를 종료시키기 때문"
-      - "/clear는 토큰을 오히려 늘리기 때문"
+      - /clear는 git 히스토리를 지우기 때문
+      - >-
+        /clear는 붕괴 원인(한 컨텍스트에 대량 축적하는 작업 구조)을 그대로 둔 채 증상만 지워서, 재프라임 비용을 치른 뒤 같은
+        축적이 다시 폭증한다
+      - /clear가 에이전트를 종료시키기 때문
+      - /clear는 토큰을 오히려 늘리기 때문
     answer: 1
-    explanation: "/clear는 증상 치료다. 붕괴를 부른 건 '한 세션에 풀빌드로그+스크린샷+대량 Read+다화면 순회'를 다 쌓는 작업 설계다. 구조를 안 바꾸면 clear 후 재프라임하고 또 같은 궤적으로 폭증한다."
-  - question: "구현(impl) 에이전트와 검증(verify) 에이전트의 역할 경계를 세울 때, 검증 에이전트에게 금지해야 하는 것은?"
+    explanation: >-
+      /clear는 증상 치료다. 붕괴를 부른 건 '한 세션에 풀빌드로그+스크린샷+대량 Read+다화면 순회'를 다 쌓는 작업 설계다.
+      구조를 안 바꾸면 clear 후 재프라임하고 또 같은 궤적으로 폭증한다.
+  - question: '구현(impl) 에이전트와 검증(verify) 에이전트의 역할 경계를 세울 때, 검증 에이전트에게 금지해야 하는 것은?'
     choices:
-      - "사전 확립된 스크립트를 실행하는 것"
-      - "PASS/FAIL 판정을 내리는 것"
-      - "판정 도중 조사·reverse-engineering·다화면 순회로 컨텍스트를 무제한 확장하는 것"
-      - "스크린샷을 한 장 찍는 것"
+      - 사전 확립된 스크립트를 실행하는 것
+      - PASS/FAIL 판정을 내리는 것
+      - 판정 도중 조사·reverse-engineering·다화면 순회로 컨텍스트를 무제한 확장하는 것
+      - 스크린샷을 한 장 찍는 것
     answer: 2
-    explanation: "검증은 '사전 확립된 절차 실행 + 판정'으로 좁혀야 한다. 검증 도중 '왜 이렇게 되지?'로 조사에 빠지면 컨텍스트가 폭증한다. 조사는 impl/triage의 몫이고, verify는 좁은 판정만."
-  - question: "에이전트의 self-monitor(스스로 토큰을 보고 clear)에 의존하지 않고 '메인이 push마다 선제 clear'를 오케스트레이션 레벨로 강제한 이유는?"
+    explanation: >-
+      검증은 '사전 확립된 절차 실행 + 판정'으로 좁혀야 한다. 검증 도중 '왜 이렇게 되지?'로 조사에 빠지면 컨텍스트가 폭증한다.
+      조사는 impl/triage의 몫이고, verify는 좁은 판정만.
+  - question: >-
+      에이전트의 self-monitor(스스로 토큰을 보고 clear)에 의존하지 않고 '메인이 push마다 선제 clear'를
+      오케스트레이션 레벨로 강제한 이유는?
     choices:
-      - "self-monitor가 항상 거짓말을 하기 때문"
-      - "붕괴 직전의 에이전트는 이미 판단 품질이 떨어져 있어 '지금 clear해야 한다'는 자기 판단 자체를 신뢰할 수 없기 때문"
-      - "메인이 더 빠르기 때문"
-      - "self-monitor는 유료 기능이기 때문"
+      - self-monitor가 항상 거짓말을 하기 때문
+      - 붕괴 직전의 에이전트는 이미 판단 품질이 떨어져 있어 '지금 clear해야 한다'는 자기 판단 자체를 신뢰할 수 없기 때문
+      - 메인이 더 빠르기 때문
+      - self-monitor는 유료 기능이기 때문
     answer: 1
-    explanation: "context rot이 진행되면 추론 품질이 떨어지고, 그 저하된 추론으로 '내가 지금 위험한가'를 판단하게 된다. 붕괴를 감지할 능력이 붕괴로 손상되는 순환이라, 외부(오케스트레이터)가 결정론적 트리거로 clear를 걸어야 한다."
+    explanation: >-
+      context rot이 진행되면 추론 품질이 떨어지고, 그 저하된 추론으로 '내가 지금 위험한가'를 판단하게 된다. 붕괴를 감지할
+      능력이 붕괴로 손상되는 순환이라, 외부(오케스트레이터)가 결정론적 트리거로 clear를 걸어야 한다.
 ---
 
 ## 들어가며

@@ -128,7 +128,7 @@ export async function GET(req: NextRequest) {
           }}
         >
           <div style={{ color: "#6b6b80", fontSize: "22px", fontWeight: 700 }}>
-            Mino's AI Study Wiki
+            {"Mino's AI Study Wiki"}
           </div>
           <div style={{ color: "#6b6b80", fontSize: "18px" }}>
             ai-study-wheat.vercel.app

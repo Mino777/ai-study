@@ -1,8 +1,8 @@
 {
   "$schema": "inline",
   "description": "Skillify Step 7 — Resolver routing eval golden set. 각 케이스는 사용자 intent 문장과 라우팅되어야 할 skill을 쌍으로 묶는다. Step 5 extract-failure-moments 출력물을 사람이 다듬어 만든다.",
-  "version": "0.2",
-  "updated": "2026-04-24",
+  "version": "0.3",
+  "updated": "2026-12-02",
   "cases": [
     {
       "intent": "코드 PR 리뷰해줘",
@@ -11,28 +11,28 @@
     },
     {
       "intent": "이거 배포 진행해줘",
-      "expectedSkill": "ship",
-      "notes": "배포/push/PR 생성 컨텍스트"
+      "expectedSkill": null,
+      "notes": "[2026-12-02] 원래 기대값 ship — gstack 미설치로 라우팅 제거. 이제 null(직접 처리) 이어야 하고 다른 스킬로 새면 오라우팅. 배포/push/PR 생성 컨텍스트"
     },
     {
       "intent": "버그 같은데 뭐가 문제지?",
-      "expectedSkill": "investigate",
-      "notes": "원인 조사"
+      "expectedSkill": null,
+      "notes": "[2026-12-02] 원래 기대값 investigate — gstack 미설치로 라우팅 제거. 이제 null(직접 처리) 이어야 하고 다른 스킬로 새면 오라우팅. 원인 조사"
     },
     {
       "intent": "500 에러 난다 봐줘",
-      "expectedSkill": "investigate",
-      "notes": "에러/500 키워드 → investigate"
+      "expectedSkill": null,
+      "notes": "[2026-12-02] 원래 기대값 investigate — gstack 미설치로 라우팅 제거. 이제 null(직접 처리) 이어야 하고 다른 스킬로 새면 오라우팅. 에러/500 키워드 → investigate"
     },
     {
       "intent": "이거 QA 테스트해보자",
-      "expectedSkill": "qa",
-      "notes": "QA 트리거"
+      "expectedSkill": null,
+      "notes": "[2026-12-02] 원래 기대값 qa — gstack 미설치로 라우팅 제거. 이제 null(직접 처리) 이어야 하고 다른 스킬로 새면 오라우팅. QA 트리거"
     },
     {
       "intent": "이 아이디어 빌드할 가치 있을까?",
-      "expectedSkill": "office-hours",
-      "notes": "아이디어 타당성 — office-hours 브레인스토밍"
+      "expectedSkill": null,
+      "notes": "[2026-12-02] 원래 기대값 office-hours — gstack 미설치로 라우팅 제거. 이제 null(직접 처리) 이어야 하고 다른 스킬로 새면 오라우팅. 아이디어 타당성 — office-hours 브레인스토밍"
     },
     {
       "intent": "외부 트위터 글을 위키에 정리해줘",
@@ -101,8 +101,8 @@
     },
     {
       "intent": "릴리스 후 문서 업데이트",
-      "expectedSkill": "document-release",
-      "notes": "post-ship docs"
+      "expectedSkill": null,
+      "notes": "[2026-12-02] 원래 기대값 document-release — gstack 미설치로 라우팅 제거. 이제 null(직접 처리) 이어야 하고 다른 스킬로 새면 오라우팅. post-ship docs"
     },
     {
       "intent": "자동 스프린트 한 바퀴 돌리자",
@@ -111,18 +111,18 @@
     },
     {
       "intent": "디자인 시스템부터 잡자",
-      "expectedSkill": "design-consultation",
-      "notes": "DESIGN.md 생성"
+      "expectedSkill": null,
+      "notes": "[2026-12-02] 원래 기대값 design-consultation — gstack 미설치로 라우팅 제거. 이제 null(직접 처리) 이어야 하고 다른 스킬로 새면 오라우팅. DESIGN.md 생성"
     },
     {
       "intent": "이 사이트 visual 폴리싱 봐줘",
-      "expectedSkill": "design-review",
-      "notes": "live site 디자인 감사"
+      "expectedSkill": null,
+      "notes": "[2026-12-02] 원래 기대값 design-review — gstack 미설치로 라우팅 제거. 이제 null(직접 처리) 이어야 하고 다른 스킬로 새면 오라우팅. live site 디자인 감사"
     },
     {
       "intent": "아키텍처 플랜 락 먼저 하자",
-      "expectedSkill": "plan-eng-review",
-      "notes": "엔지니어링 플랜 리뷰"
+      "expectedSkill": null,
+      "notes": "[2026-12-02] 원래 기대값 plan-eng-review — gstack 미설치로 라우팅 제거. 이제 null(직접 처리) 이어야 하고 다른 스킬로 새면 오라우팅. 엔지니어링 플랜 리뷰"
     },
     {
       "intent": "Skillify Step 8 감사 돌려줘",
@@ -131,18 +131,18 @@
     },
     {
       "intent": "드라이런이 안되는 것 같은데",
-      "expectedSkill": "investigate",
-      "notes": "v0.2 — 실제 transcript에서 추출한 버그 제보 패턴"
+      "expectedSkill": null,
+      "notes": "[2026-12-02] 원래 기대값 investigate — gstack 미설치로 라우팅 제거. 이제 null(직접 처리) 이어야 하고 다른 스킬로 새면 오라우팅. v0.2 — 실제 transcript에서 추출한 버그 제보 패턴"
     },
     {
       "intent": "빌드 깨졌어 왜 그런지 봐줘",
-      "expectedSkill": "investigate",
-      "notes": "빌드 실패 원인 조사"
+      "expectedSkill": null,
+      "notes": "[2026-12-02] 원래 기대값 investigate — gstack 미설치로 라우팅 제거. 이제 null(직접 처리) 이어야 하고 다른 스킬로 새면 오라우팅. 빌드 실패 원인 조사"
     },
     {
       "intent": "테스트 다 실패하네 문제 뭐야",
-      "expectedSkill": "investigate",
-      "notes": "테스트 실패 = 버그 제보"
+      "expectedSkill": null,
+      "notes": "[2026-12-02] 원래 기대값 investigate — gstack 미설치로 라우팅 제거. 이제 null(직접 처리) 이어야 하고 다른 스킬로 새면 오라우팅. 테스트 실패 = 버그 제보"
     },
     {
       "intent": "이 논문 요약해서 엔트리로 박아줘",
@@ -156,8 +156,8 @@
     },
     {
       "intent": "기능 한번 쭉 QA 돌려봐",
-      "expectedSkill": "qa",
-      "notes": "QA 기능 테스트"
+      "expectedSkill": null,
+      "notes": "[2026-12-02] 원래 기대값 qa — gstack 미설치로 라우팅 제거. 이제 null(직접 처리) 이어야 하고 다른 스킬로 새면 오라우팅. QA 기능 테스트"
     },
     {
       "intent": "새 작업 들어가자 브랜치 파줘",
@@ -226,8 +226,8 @@
     },
     {
       "intent": "이번에 머지된 거 README 반영",
-      "expectedSkill": "document-release",
-      "notes": "릴리스 후 문서 업데이트"
+      "expectedSkill": null,
+      "notes": "[2026-12-02] 원래 기대값 document-release — gstack 미설치로 라우팅 제거. 이제 null(직접 처리) 이어야 하고 다른 스킬로 새면 오라우팅. 릴리스 후 문서 업데이트"
     },
     {
       "intent": "기존 이슈들 다시 쫙 돌려서 점수 7 이하면 삭제",

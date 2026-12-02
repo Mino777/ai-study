@@ -1,8 +1,10 @@
 ---
-title: "iOS 저널 027 — 바깥에 건 clip이 오버레이를 잘라먹는다: UIViewRepresentable intrinsic size와 ZStack 클리핑 창의 함정"
+title: >-
+  iOS 저널 027 — 바깥에 건 clip이 오버레이를 잘라먹는다: UIViewRepresentable intrinsic size와
+  ZStack 클리핑 창의 함정
 category: ios-ai
 series: ios-ai-journal
-date: "2026-06-10"
+date: '2026-06-10'
 tags:
   - ios-harness-journal
   - swiftui
@@ -13,43 +15,60 @@ tags:
   - layout
   - visual-regression
 confidence: 4
-last_verified: "2026-06-10"
-applicable_to: ["ios"]
+last_verified: '2026-06-10'
+applicable_to:
+  - ios
 connections:
   - ios-ai/ax-tree-fingerprint-regression-guard
   - ios-ai/ios-ai-journal-026-no-build-fullcycle-verify-inplace-bundle-fixture
   - ios-ai/ios-legacy-to-ai-ready
+  - ios-ai/ios-ai-journal-028-simulator-only-bypass-blind-spot
 status: complete
 type: entry
 description: >-
-  URLImageView(UIViewRepresentable)를 품은 ZStack에 바깥 frame+clipped를 걸었더니,
-  이미지 뷰의 intrinsic size가 ZStack을 키운 뒤 클리핑 창이 그만큼 커져서
-  종/타이머 오버레이가 창 밖으로 잘려 안 보이던 버그. 사이즈 제약과 clip은 UIKit 이미지 뷰 '자체'에 걸어야 한다.
+  URLImageView(UIViewRepresentable)를 품은 ZStack에 바깥 frame+clipped를 걸었더니, 이미지 뷰의
+  intrinsic size가 ZStack을 키운 뒤 클리핑 창이 그만큼 커져서 종/타이머 오버레이가 창 밖으로 잘려 안 보이던 버그. 사이즈
+  제약과 clip은 UIKit 이미지 뷰 '자체'에 걸어야 한다.
 quiz:
-  - question: "ZStack 안에 이미지(UIViewRepresentable)와 오버레이(종/타이머)를 넣고, ZStack 바깥에 .frame(...).clipped()를 걸었더니 오버레이가 잘려 안 보였다. 근본 원인은?"
+  - question: >-
+      ZStack 안에 이미지(UIViewRepresentable)와 오버레이(종/타이머)를 넣고, ZStack 바깥에
+      .frame(...).clipped()를 걸었더니 오버레이가 잘려 안 보였다. 근본 원인은?
     choices:
-      - "오버레이의 zIndex가 낮아서"
-      - "UIViewRepresentable 이미지 뷰의 intrinsic size가 ZStack 전체 크기를 밀어 키웠고, 바깥 clipped의 클리핑 창이 그 커진 ZStack 기준으로 잡혀 오버레이가 창 밖으로 밀려났기 때문"
-      - "clipped()는 오버레이에 적용되지 않기 때문"
-      - "종/타이머 색상이 투명해서"
+      - 오버레이의 zIndex가 낮아서
+      - >-
+        UIViewRepresentable 이미지 뷰의 intrinsic size가 ZStack 전체 크기를 밀어 키웠고, 바깥
+        clipped의 클리핑 창이 그 커진 ZStack 기준으로 잡혀 오버레이가 창 밖으로 밀려났기 때문
+      - clipped()는 오버레이에 적용되지 않기 때문
+      - 종/타이머 색상이 투명해서
     answer: 1
-    explanation: "clip은 '자기 프레임' 기준으로 자른다. 바깥 clip의 프레임은 자식들의 레이아웃으로 결정되는데, intrinsic size가 큰 UIKit 이미지 뷰가 ZStack을 키우면 클리핑 창도 그만큼 커지거나 어긋나, 정작 이미지 위에 얹은 오버레이가 창 경계 밖으로 나간다."
-  - question: "이 함정을 피하는 올바른 수정은?"
+    explanation: >-
+      clip은 '자기 프레임' 기준으로 자른다. 바깥 clip의 프레임은 자식들의 레이아웃으로 결정되는데, intrinsic size가
+      큰 UIKit 이미지 뷰가 ZStack을 키우면 클리핑 창도 그만큼 커지거나 어긋나, 정작 이미지 위에 얹은 오버레이가 창 경계
+      밖으로 나간다.
+  - question: 이 함정을 피하는 올바른 수정은?
     choices:
-      - "오버레이를 ZStack 밖으로 뺀다"
-      - "사이즈 제약(frame)과 clip을 ZStack 바깥이 아니라 UIKit 이미지 뷰 '자체'에 걸어, 이미지의 intrinsic size가 레이아웃을 지배하지 못하게 한다"
-      - "clipped() 대신 cornerRadius를 쓴다"
-      - "ZStack을 VStack으로 바꾼다"
+      - 오버레이를 ZStack 밖으로 뺀다
+      - >-
+        사이즈 제약(frame)과 clip을 ZStack 바깥이 아니라 UIKit 이미지 뷰 '자체'에 걸어, 이미지의 intrinsic
+        size가 레이아웃을 지배하지 못하게 한다
+      - clipped() 대신 cornerRadius를 쓴다
+      - ZStack을 VStack으로 바꾼다
     answer: 1
-    explanation: "intrinsic size가 문제의 근원이므로, 그 근원인 이미지 뷰에 직접 frame을 걸어 크기를 확정하고 clip도 거기 건다. 그러면 ZStack이 이미지 때문에 커지지 않고, 오버레이는 확정된 창 안에 남는다."
-  - question: "이 버그가 '눈으로 코드만 봐서는' 잘 안 잡히는 이유는?"
+    explanation: >-
+      intrinsic size가 문제의 근원이므로, 그 근원인 이미지 뷰에 직접 frame을 걸어 크기를 확정하고 clip도 거기 건다.
+      그러면 ZStack이 이미지 때문에 커지지 않고, 오버레이는 확정된 창 안에 남는다.
+  - question: 이 버그가 '눈으로 코드만 봐서는' 잘 안 잡히는 이유는?
     choices:
-      - "코드가 너무 길어서"
-      - "SwiftUI modifier 체인은 선언적이라 '어디에 걸었나'가 시각 결과에 미치는 영향이 UIKit intrinsic size와 얽히면 비직관적이고, 실제 렌더 프레임을 봐야만 드러나기 때문"
-      - "clipped는 deprecated라서"
-      - "SwiftUI는 오버레이를 지원하지 않기 때문"
+      - 코드가 너무 길어서
+      - >-
+        SwiftUI modifier 체인은 선언적이라 '어디에 걸었나'가 시각 결과에 미치는 영향이 UIKit intrinsic
+        size와 얽히면 비직관적이고, 실제 렌더 프레임을 봐야만 드러나기 때문
+      - clipped는 deprecated라서
+      - SwiftUI는 오버레이를 지원하지 않기 때문
     answer: 1
-    explanation: "modifier를 '바깥 컨테이너'에 거는지 '안쪽 뷰'에 거는지의 차이가, UIKit interop의 intrinsic size와 만나면 레이아웃 결과가 크게 갈린다. 코드만 읽으면 둘 다 그럴듯해 보이고, 실제 스냅샷/프레임을 봐야 잘림이 드러난다."
+    explanation: >-
+      modifier를 '바깥 컨테이너'에 거는지 '안쪽 뷰'에 거는지의 차이가, UIKit interop의 intrinsic size와
+      만나면 레이아웃 결과가 크게 갈린다. 코드만 읽으면 둘 다 그럴듯해 보이고, 실제 스냅샷/프레임을 봐야 잘림이 드러난다.
 ---
 
 ## 들어가며

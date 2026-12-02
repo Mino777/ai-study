@@ -1,26 +1,34 @@
 ---
-title: "에이전트 인터페이스는 하네스다"
+title: 에이전트 인터페이스는 하네스다
 category: harness-engineering
-date: "2026-05-16"
+date: '2026-05-16'
 tags:
   - blake-crosley
   - harness-engineering
 confidence: 2
-last_verified: "2026-06-03"
+last_verified: '2026-06-03'
 status: complete
-applicable_to: ["any"]
-connections: []
-description: "에이전트 인터페이스를 '하네스(운영 계층)'로 정의한다. 권한·메모리·증거·추적/복구가 프롬프트 박스보다 에이전트 신뢰성을 좌우한다는 아키텍처 관점."
+applicable_to:
+  - any
+connections:
+  - harness-engineering/ai-agent-workflow-git-traceability-reproducibility
+  - harness-engineering/claude-code-dynamic-workflow-agent-orchestration
+  - harness-engineering/claude-code-llm-self-orchestration-scripts
+  - harness-engineering/harness-as-software-adr-for-agent-harness
+  - harness-engineering/inference-gpu-recycling-dynamic-scheduling-cost-saving
+description: >-
+  에이전트 인터페이스를 '하네스(운영 계층)'로 정의한다. 권한·메모리·증거·추적/복구가 프롬프트 박스보다 에이전트 신뢰성을 좌우한다는
+  아키텍처 관점.
 generated_by: gemini
 quiz:
-  - question: "이 엔트리의 핵심 개념을 가장 잘 설명하는 것은?"
+  - question: 이 엔트리의 핵심 개념을 가장 잘 설명하는 것은?
     choices:
-      - "이론적 프레임워크만 제시"
-      - "실무 코드와 적용 사례 기반 패턴"
-      - "학술 논문 요약"
-      - "도구 사용법 튜토리얼"
+      - 이론적 프레임워크만 제시
+      - 실무 코드와 적용 사례 기반 패턴
+      - 학술 논문 요약
+      - 도구 사용법 튜토리얼
     answer: 1
-    explanation: "Blake Crosley 블로그는 실무 경험 기반 패턴을 중시한다."
+    explanation: Blake Crosley 블로그는 실무 경험 기반 패턴을 중시한다.
 ---
 
 > 이 엔트리는 Blake Crosley가 [agent harness 시리즈](https://blakecrosley.com/blog/codex-hooks-make-the-harness-real)에서 전개한 "에이전트 인터페이스는 곧 하네스다" 논지를 정독하고 핵심을 추출한 것이다.
