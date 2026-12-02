@@ -83,7 +83,9 @@ if tool in ("Edit", "Write", "MultiEdit", "NotebookEdit"):
 elif tool == "Bash":
     cmd = ti.get("command", "")
     # 읽기 전용 셸(cat·ls·grep·git log 등)은 통과 — 쓰기 동사가 있을 때만 경로 검사
-    if not WRITE_RE.search(cmd):
+    # fd 합치기(2>&1)·/dev/null 버리기는 파일 쓰기가 아니다
+    probe = re.sub(r"\d*>>?\s*(&\d+|/dev/null)", " ", cmd)
+    if not WRITE_RE.search(probe):
         sys.exit(0)
     # 단독 cp/rsync 는 마지막 인자(목적지)만 쓰기 대상 — 벽 밖에서 가져오는 복사는 읽기다
     m = re.match(r"^\s*(cp|rsync)\b(.*)$", cmd)
