@@ -394,7 +394,7 @@ CLAUDE.md는 **매 턴마다** 컨텍스트에 로드된다. 500줄을 넘으면
 }
 ```
 
-> **2026-12-02 정정:** 훅 입력은 `CLAUDE_TOOL_INPUT` 환경변수가 아니라 **stdin JSON** 이고 필드는 `tool_input` 아래에 있다. 옛 예시는 에러 없이 빈 문자열만 읽어 아무 일도 하지 않는다. timeout 단위도 밀리초가 아니라 초다. 자세한 내용은 [훅 입력 계약과 조용한 죽음](/wiki/harness-engineering/claude-code-hook-input-contract-silent-death).
+> **2026-12-02 정정:** 훅 입력은 `CLAUDE_TOOL_INPUT` 환경변수가 아니라 **stdin JSON** 이고 필드는 `tool_input` 아래에 있다. 옛 예시는 에러 없이 빈 문자열만 읽어 아무 일도 하지 않는다. timeout 단위도 밀리초가 아니라 초다. 공식 문서: [Hooks reference](https://code.claude.com/docs/en/hooks).
 
 **exit code 규칙**: error 감지 시 `exit 2`(차단 + 자동수정 루프). warning만이면 `exit 0`(통과). `exit 1`은 비차단 경고이므로 보안/품질 Hook에서는 **반드시 exit 2** 사용.
 

@@ -1054,7 +1054,7 @@ SwiftLint가 **규칙 위반 감지**(exit 2 차단)라면, SwiftFormat은 **자
 }
 ```
 
-> **2026-12-02 정정:** 훅 입력은 `CLAUDE_TOOL_INPUT` 환경변수가 아니라 **stdin JSON** 이고 필드는 `tool_input` 아래에 있다. 옛 예시는 에러 없이 빈 문자열만 읽어 아무 일도 하지 않는다. timeout 단위도 밀리초가 아니라 초다. 자세한 내용은 [훅 입력 계약과 조용한 죽음](/wiki/harness-engineering/claude-code-hook-input-contract-silent-death).
+> **2026-12-02 정정:** 훅 입력은 `CLAUDE_TOOL_INPUT` 환경변수가 아니라 **stdin JSON** 이고 필드는 `tool_input` 아래에 있다. 옛 예시는 에러 없이 빈 문자열만 읽어 아무 일도 하지 않는다. timeout 단위도 밀리초가 아니라 초다. 공식 문서: [Hooks reference](https://code.claude.com/docs/en/hooks).
 
 **SwiftLint → error 차단 + warning 표시, SwiftFormat → 자동 정리.** 둘 다 PostToolUse에 걸되, SwiftFormat이 먼저 실행(정리 후 린트).
 
@@ -1076,7 +1076,7 @@ SwiftLint가 **규칙 위반 감지**(exit 2 차단)라면, SwiftFormat은 **자
 }
 ```
 
-> **2026-12-02 정정:** 훅 입력은 `CLAUDE_TOOL_INPUT` 환경변수가 아니라 **stdin JSON** 이고 필드는 `tool_input` 아래에 있다. 옛 예시는 에러 없이 빈 문자열만 읽어 아무 일도 하지 않는다. timeout 단위도 밀리초가 아니라 초다. 자세한 내용은 [훅 입력 계약과 조용한 죽음](/wiki/harness-engineering/claude-code-hook-input-contract-silent-death).
+> **2026-12-02 정정:** 훅 입력은 `CLAUDE_TOOL_INPUT` 환경변수가 아니라 **stdin JSON** 이고 필드는 `tool_input` 아래에 있다. 옛 예시는 에러 없이 빈 문자열만 읽어 아무 일도 하지 않는다. timeout 단위도 밀리초가 아니라 초다. 공식 문서: [Hooks reference](https://code.claude.com/docs/en/hooks).
 
 **exit 2 사용 필수** — exit 1은 비차단이므로 파일이 그대로 수정됨!
 

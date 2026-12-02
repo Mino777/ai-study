@@ -118,11 +118,11 @@ NEXT.md 는 "위키 콘텐츠 큐"만 담고 있었다.
 - [ ] **Gemini Search grounding 퀄리티 실측 비교** (carry-over from 2026-05-09)
 
 ### Backlog
-- 🐛 **2026-12-02 코드 리딩 글에서 드러난 앱·하네스 결함** (근거: 해당 위키 글)
-  - 엔트리 페이지 `CATEGORY_COLORS` 13개 중 10개만 정의 / 카테고리 목록 3곳 수동 동기화 (`frontend-ai/ai-study-content-pipeline-flow-map`)
+- 🐛 **2026-12-02 코드 리딩 글에서 드러난 앱·하네스 결함** (2026-12-02 코드 리딩에서 확인)
+  - 엔트리 페이지 `CATEGORY_COLORS` 13개 중 10개만 정의 / 카테고리 목록 3곳 수동 동기화
   - 스트릭 계산이 빌드 머신 시간대 의존 — KST 에서 하루 밀림 / zod `frontmatterSchema` 가 빌드 경로에 없음 (quiz `answer` 범위 오류도 통과)
-  - JIT 검색: `--inject` 가 쿼리 라우터 우회, 한글에 `\b` 경계 무효, e5 `query:`/`passage:` 접두사 누락, 색인 메타에 dtype 미기록 (`rag/local-embedding-jit-search-implementation-walkthrough`)
-  - 퀴즈 SRS 는 SM-2 가 아니라 고정 간격 Leitner 계열 — CLAUDE.md "SM-2" 표기는 `/compound` Phase 3 에서 정정 (Frozen Snapshot), 문항 순서 변경 시 옛 선택 오매칭·`quiz-storage.ts` 단위 테스트 없음 (`frontend-ai/quiz-srs-sm2-localstorage-implementation`)
+  - JIT 검색: `--inject` 가 쿼리 라우터 우회, 한글에 `\b` 경계 무효, e5 `query:`/`passage:` 접두사 누락, 색인 메타에 dtype 미기록
+  - 퀴즈 SRS 는 SM-2 가 아니라 고정 간격 Leitner 계열 — CLAUDE.md "SM-2" 표기는 `/compound` Phase 3 에서 정정 (Frozen Snapshot), 문항 순서 변경 시 옛 선택 오매칭·`quiz-storage.ts` 단위 테스트 없음
 - auto-trade JIT 검색 실제 테스트
 - `/interview` 실전 모의면접 모드 (Quiz + Flashcard 랜덤 출제)
 - 직장인 사이드 7개 프로젝트 솔루션 cross-pollination 점검
