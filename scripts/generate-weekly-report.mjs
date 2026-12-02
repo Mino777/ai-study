@@ -1,4 +1,5 @@
 import fs from "fs";
+import { execSync } from "child_process";
 import path from "path";
 
 const MANIFEST_PATH = path.join(process.cwd(), "src", "generated", "content-manifest.json");
@@ -6,7 +7,6 @@ const CONTENT_DIR = path.join(process.cwd(), "content");
 
 function main() {
   // Regenerate manifest first
-  const { execSync } = require("child_process");
   try {
     execSync("node scripts/generate-content-manifest.mjs", { stdio: "inherit" });
   } catch {}

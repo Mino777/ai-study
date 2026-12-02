@@ -765,8 +765,8 @@ export default function StockPage() {
                 <div className="space-y-3">
                   {m.quotes.map((q, i) => (
                     <blockquote key={i} className="rounded-[var(--radius-sm)] border-l-2 border-[var(--color-accent)] bg-[var(--color-bg-subtle)] p-4">
-                      {q.en !== q.ko && <p className="italic text-sm mb-1">"{q.en}"</p>}
-                      <p className="text-sm font-medium">"{q.ko}"</p>
+                      {q.en !== q.ko && <p className="italic text-sm mb-1">{`"${q.en}"`}</p>}
+                      <p className="text-sm font-medium">{`"${q.ko}"`}</p>
                       <p className="text-xs text-[var(--color-fg-muted)] mt-1">— {q.source}</p>
                     </blockquote>
                   ))}
